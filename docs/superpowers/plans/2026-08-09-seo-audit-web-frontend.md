@@ -550,6 +550,17 @@ def test_start_run_constructs_correct_command_and_registers_job(monkeypatch):
     mock_popen = MagicMock(return_value=mock_process)
     monkeypatch.setattr(runs.subprocess, "Popen", mock_popen)
 
+    # Mock threading.Thread itself so the background pump never actually runs during
+    # this test — with a real thread, an empty stdout iterator plus a non-blocking
+    # mocked process.wait() lets _pump_output race to "done" before the assertion
+    # below runs. This test is about command construction and job registration, not
+    # about the pump's timing (that's covered separately by
+    # test_pump_output_appends_lines_and_marks_done, which calls _pump_output
+    # synchronously).
+    mock_thread = MagicMock()
+    mock_thread_class = MagicMock(return_value=mock_thread)
+    monkeypatch.setattr(runs.threading, "Thread", mock_thread_class)
+
     run_id = runs.start_run(sites_path="config/sites.yaml", out_dir="reports", cwd="/repo")
 
     mock_popen.assert_called_once()
@@ -558,6 +569,7 @@ def test_start_run_constructs_correct_command_and_registers_job(monkeypatch):
     assert kwargs["cwd"] == "/repo"
     assert run_id in runs._jobs
     assert runs._jobs[run_id]["status"] == "running"
+    mock_thread.start.assert_called_once()
 
 
 def test_start_run_raises_when_busy(monkeypatch):
