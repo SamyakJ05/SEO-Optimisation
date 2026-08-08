@@ -1,0 +1,29 @@
+from pathlib import Path
+from bs4 import BeautifulSoup
+from src.ai_readiness import analyze_js_shell, parse_robots_for_ai_crawlers, validate_sitemap
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+RAW_SHELL_HTML = '<html><body><div id="root"></div><script src="/app.js"></script></body></html>'
+
+
+def test_analyze_js_shell_flags_shell_page():
+    rendered_html = (FIXTURES / "js_shell_rendered.html").read_text()
+    rendered_text = BeautifulSoup(rendered_html, "lxml").find("body").get_text(strip=True)
+    raw_text = BeautifulSoup(RAW_SHELL_HTML, "lxml").find("body").get_text(strip=True)
+
+    result = analyze_js_shell(raw_text, rendered_text)
+
+    assert result["is_js_shell"] is True
+    assert result["raw_length"] < result["rendered_length"]
+    assert result["ratio"] < 0.10
+
+
+def test_analyze_js_shell_passes_normal_page():
+    rendered_text = "Full page content that is present in both raw and rendered versions of this page."
+    raw_text = rendered_text
+
+    result = analyze_js_shell(raw_text, rendered_text)
+
+    assert result["is_js_shell"] is False
+    assert result["ratio"] == 1.0
