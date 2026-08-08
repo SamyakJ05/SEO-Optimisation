@@ -1,5 +1,7 @@
 """AI-crawler readability checks: JS-shell detection, robots.txt parsing, sitemap validation."""
 
+import xml.etree.ElementTree as ET
+
 
 def analyze_js_shell(raw_text: str, rendered_text: str, min_ratio: float = 0.10, min_floor: int = 200) -> dict:
     raw_length = len(raw_text)
@@ -63,6 +65,11 @@ def parse_robots_for_ai_crawlers(robots_txt: str) -> dict:
     return result
 
 
-def validate_sitemap(sitemap_url: str) -> dict:
-    """Validate sitemap XML structure and accessibility. Implemented in Task 6."""
-    raise NotImplementedError("Implemented in Task 6")
+def validate_sitemap(sitemap_xml: str) -> dict:
+    try:
+        root = ET.fromstring(sitemap_xml)
+    except ET.ParseError as exc:
+        return {"valid": False, "url_count": 0, "error": str(exc)}
+
+    url_count = sum(1 for el in root.iter() if el.tag.endswith("}loc") or el.tag == "loc")
+    return {"valid": True, "url_count": url_count, "error": None}

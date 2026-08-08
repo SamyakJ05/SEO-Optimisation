@@ -50,3 +50,26 @@ def test_parse_robots_for_ai_crawlers():
     assert result["Google-Extended"] == "unmentioned"
     assert result["CCBot"] == "unmentioned"
     assert result["OAI-SearchBot"] == "unmentioned"
+
+
+VALID_SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://example.com/</loc></url>
+  <url><loc>https://example.com/about</loc></url>
+</urlset>"""
+
+INVALID_SITEMAP = "<urlset><url><loc>https://example.com/</loc></urlset>"
+
+
+def test_validate_sitemap_valid():
+    result = validate_sitemap(VALID_SITEMAP)
+    assert result["valid"] is True
+    assert result["url_count"] == 2
+    assert result["error"] is None
+
+
+def test_validate_sitemap_invalid():
+    result = validate_sitemap(INVALID_SITEMAP)
+    assert result["valid"] is False
+    assert result["url_count"] == 0
+    assert result["error"] is not None
