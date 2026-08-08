@@ -1,0 +1,63 @@
+"""SQLite persistence for audit run history."""
+import json
+import sqlite3
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS audit_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    domain TEXT NOT NULL,
+    run_timestamp TEXT NOT NULL,
+    performance_score REAL,
+    seo_score REAL NOT NULL,
+    ai_readiness_score REAL NOT NULL,
+    broken_link_count INTEGER NOT NULL,
+    result_json TEXT NOT NULL
+);
+"""
+
+
+def init_db(db_path: str) -> None:
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute(SCHEMA)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def insert_run(
+    db_path: str,
+    domain: str,
+    run_timestamp: str,
+    performance_score,
+    seo_score: float,
+    ai_readiness_score: float,
+    broken_link_count: int,
+    result_json: str,
+) -> int:
+    conn = sqlite3.connect(db_path)
+    try:
+        cur = conn.execute(
+            """INSERT INTO audit_runs
+               (domain, run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count, result_json)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (domain, run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count, result_json),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def get_history(db_path: str, domain: str, limit: int = 12) -> list[dict]:
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            """SELECT run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count
+               FROM audit_runs WHERE domain = ? ORDER BY run_timestamp DESC LIMIT ?""",
+            (domain, limit),
+        ).fetchall()
+    finally:
+        conn.close()
+    return [dict(row) for row in reversed(rows)]
