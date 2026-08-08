@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
-from src.seo_checks import extract_seo_data
+from unittest.mock import MagicMock
+from src.seo_checks import extract_seo_data, check_broken_links
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -39,3 +40,25 @@ def test_extract_seo_data_flags_broken_json_ld():
     assert result["json_ld"][0]["parsed"] is None
     assert result["json_ld"][0]["error"] is not None
     assert result["has_viewport_meta"] is False
+
+
+def test_check_broken_links_mixed_results():
+    session = MagicMock()
+
+    ok_response = MagicMock(status_code=200)
+    broken_response = MagicMock(status_code=404)
+
+    def head_side_effect(url, timeout, allow_redirects):
+        if url == "https://example.com/ok":
+            return ok_response
+        return broken_response
+
+    session.head.side_effect = head_side_effect
+
+    results = check_broken_links(
+        ["https://example.com/ok", "https://example.com/missing"], session=session
+    )
+
+    assert results[0] == {"url": "https://example.com/ok", "status": 200, "broken": False, "error": None}
+    assert results[1]["status"] == 404
+    assert results[1]["broken"] is True
