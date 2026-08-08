@@ -14,9 +14,53 @@ def analyze_js_shell(raw_text: str, rendered_text: str, min_ratio: float = 0.10,
     }
 
 
-def parse_robots_for_ai_crawlers(robots_text: str) -> dict:
-    """Parse robots.txt for AI crawler directives. Implemented in Task 5."""
-    raise NotImplementedError("Implemented in Task 5")
+AI_CRAWLER_USER_AGENTS = [
+    "GPTBot",
+    "ClaudeBot",
+    "PerplexityBot",
+    "Google-Extended",
+    "CCBot",
+    "OAI-SearchBot",
+]
+
+
+def _parse_robots_blocks(robots_txt: str) -> dict:
+    """Return {user_agent_lower: [(directive, path), ...]} from raw robots.txt text."""
+    blocks: dict[str, list] = {}
+    current_agents: list[str] = []
+    for line in robots_txt.splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        field, _, value = line.partition(":")
+        field = field.strip().lower()
+        value = value.strip()
+        if field == "user-agent":
+            agent = value.lower()
+            if current_agents and blocks.get(current_agents[0]) == []:
+                pass
+            current_agents = [agent]
+            blocks.setdefault(agent, [])
+        elif field in ("disallow", "allow") and current_agents:
+            for agent in current_agents:
+                blocks[agent].append((field, value))
+        else:
+            continue
+    return blocks
+
+
+def parse_robots_for_ai_crawlers(robots_txt: str) -> dict:
+    blocks = _parse_robots_blocks(robots_txt)
+    result = {}
+    for ua in AI_CRAWLER_USER_AGENTS:
+        key = ua.lower()
+        if key not in blocks:
+            result[ua] = "unmentioned"
+            continue
+        directives = blocks[key]
+        blocks_everything = any(d == "disallow" and path in ("/", "") for d, path in directives)
+        result[ua] = "disallowed" if blocks_everything else "allowed"
+    return result
 
 
 def validate_sitemap(sitemap_url: str) -> dict:

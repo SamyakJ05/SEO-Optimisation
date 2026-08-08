@@ -27,3 +27,26 @@ def test_analyze_js_shell_passes_normal_page():
 
     assert result["is_js_shell"] is False
     assert result["ratio"] == 1.0
+
+
+ROBOTS_TXT = """
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: *
+Disallow: /private/
+"""
+
+
+def test_parse_robots_for_ai_crawlers():
+    result = parse_robots_for_ai_crawlers(ROBOTS_TXT)
+
+    assert result["GPTBot"] == "disallowed"
+    assert result["ClaudeBot"] == "allowed"
+    assert result["PerplexityBot"] == "unmentioned"
+    assert result["Google-Extended"] == "unmentioned"
+    assert result["CCBot"] == "unmentioned"
+    assert result["OAI-SearchBot"] == "unmentioned"
