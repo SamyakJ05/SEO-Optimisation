@@ -1863,20 +1863,22 @@ uvicorn web.backend.main:app --host 127.0.0.1 --port 8000 &
 sleep 2
 ```
 
-- [ ] **Step 2: Verify the API against the real `audit_history.db`** (already populated
-  from the original build's live smoke test against intellifunnellabs.com)
+- [ ] **Step 2: Verify the API against the empty-state `audit_history.db`** (this is a
+  fresh worktree — no runs have happened here yet, `audit_history.db` doesn't exist on
+  disk until Step 4's triggered run creates it via `init_db`. This step proves the
+  documented "unaudited sites still appear gracefully" behavior end-to-end, live, for the
+  first time — every earlier task only proved it against synthetic fixtures.)
 
 ```bash
-curl -s http://127.0.0.1:8000/api/sites | python3 -m json.tool | head -30
-curl -s http://127.0.0.1:8000/api/issues | python3 -m json.tool | head -30
+curl -s http://127.0.0.1:8000/api/sites | python3 -m json.tool
+curl -s http://127.0.0.1:8000/api/issues | python3 -m json.tool
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/api/sites/intellifunnellabs.com
 ```
 
-Expected: `/api/sites` returns all 9 configured domains (most with `run_timestamp: null`
-since only intellifunnellabs.com has been audited so far), `intellifunnellabs.com`'s entry
-has real (non-null) `seo`/`ai_readiness`/`ui_ux`/`policy` scores, `/api/issues` returns an
-empty or small list consistent with that site's clean audit, and the direct domain lookup
-returns `200`.
+Expected: `/api/sites` returns all 9 configured domains, every one with `run_timestamp:
+null` and all 5 `scores` fields `null` (no crash, no missing entries), `/api/issues`
+returns `[]`, and the direct domain lookup returns `404` (no audit data exists for it yet
+— confirms `main.py`'s 404 path works against a real, not just fixture, empty DB).
 
 - [ ] **Step 3: Verify the frontend is served correctly**
 
@@ -1919,7 +1921,10 @@ curl -s http://127.0.0.1:8000/api/sites | python3 -m json.tool | grep -A2 '"doma
 kill %1
 ```
 
-Expected: `run_timestamp` for intellifunnellabs.com is now more recent than before Step 4.
+Expected: `run_timestamp` for intellifunnellabs.com is no longer `null` (it was `null` in
+Step 2, before any run existed), and its `scores.seo`/`ai_readiness`/`ui_ux`/`policy` are
+now real numbers — confirming the full loop (trigger → subprocess → DB write → API read)
+works end-to-end.
 
 - [ ] **Step 7: Fix anything broken, then commit any fixes** (if everything passed, there's
   nothing to commit for this task — it's a verification-only task)
