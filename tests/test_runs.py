@@ -106,3 +106,14 @@ def test_start_run_second_call_raises_before_first_pump_starts(monkeypatch):
 
     with pytest.raises(RuntimeError):
         runs.start_run()
+
+
+def test_start_run_cleans_up_reservation_when_popen_fails(monkeypatch):
+    def raise_on_popen(*args, **kwargs):
+        raise FileNotFoundError("python not found")
+    monkeypatch.setattr(runs.subprocess, "Popen", raise_on_popen)
+
+    with pytest.raises(FileNotFoundError):
+        runs.start_run()
+
+    assert runs._jobs == {}
