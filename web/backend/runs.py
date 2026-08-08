@@ -55,3 +55,22 @@ def _pump_output(run_id: str) -> None:
 def get_job(run_id: str) -> dict | None:
     with _lock:
         return _jobs.get(run_id)
+
+
+def stream_lines_from(run_id: str, start_index: int = 0):
+    """Generator yielding new log lines as they appear, then a final done marker."""
+    while True:
+        job = get_job(run_id)
+        if job is None:
+            return
+        with _lock:
+            new_lines = job["log_lines"][start_index:]
+            start_index = len(job["log_lines"])
+            status = job["status"]
+            exit_code = job["exit_code"]
+        for line in new_lines:
+            yield {"event": "log", "data": line}
+        if status == "done":
+            yield {"event": "done", "data": str(exit_code)}
+            return
+        time.sleep(0.3)

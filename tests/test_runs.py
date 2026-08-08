@@ -66,3 +66,22 @@ def test_pump_output_appends_lines_and_marks_done():
 
 def test_get_job_returns_none_for_unknown_id():
     assert runs.get_job("nonexistent") is None
+
+
+def test_stream_lines_from_yields_log_then_done_for_completed_job():
+    runs._jobs["r2"] = {
+        "process": MagicMock(), "status": "done", "log_lines": ["a", "b"], "started_at": 0, "exit_code": 0,
+    }
+
+    events = list(runs.stream_lines_from("r2", start_index=0))
+
+    assert events == [
+        {"event": "log", "data": "a"},
+        {"event": "log", "data": "b"},
+        {"event": "done", "data": "0"},
+    ]
+
+
+def test_stream_lines_from_returns_nothing_for_unknown_run_id():
+    events = list(runs.stream_lines_from("nonexistent"))
+    assert events == []
