@@ -461,14 +461,23 @@ def start_run(sites_path: str = "config/sites.yaml", out_dir: str = "reports", c
             "exit_code": None,
         }
 
-    process = subprocess.Popen(
-        [sys.executable, "run_audit.py", "--sites", sites_path, "--out", out_dir],
-        cwd=cwd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        bufsize=1,
-    )
+    try:
+        process = subprocess.Popen(
+            [sys.executable, "run_audit.py", "--sites", sites_path, "--out", out_dir],
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+    except Exception:
+        # Popen itself failed (bad interpreter path, permissions, etc.) — the job was
+        # already reserved as "running" above; without this cleanup it would stay stuck
+        # that way forever, permanently blocking every future start_run call.
+        with _lock:
+            del _jobs[run_id]
+        raise
+
     with _lock:
         _jobs[run_id]["process"] = process
 
