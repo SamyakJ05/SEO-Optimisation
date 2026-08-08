@@ -74,10 +74,10 @@ def test_parse_robots_for_ai_crawlers():
 
     assert result["GPTBot"] == "disallowed"
     assert result["ClaudeBot"] == "allowed"
-    assert result["PerplexityBot"] == "unmentioned"
-    assert result["Google-Extended"] == "unmentioned"
-    assert result["CCBot"] == "unmentioned"
-    assert result["OAI-SearchBot"] == "unmentioned"
+    assert result["PerplexityBot"] == "allowed"
+    assert result["Google-Extended"] == "allowed"
+    assert result["CCBot"] == "allowed"
+    assert result["OAI-SearchBot"] == "allowed"
 
 
 GROUPED_ROBOTS_TXT = """
@@ -94,6 +94,28 @@ def test_parse_robots_for_ai_crawlers_grouped_user_agents():
 
     assert result["GPTBot"] == "disallowed"
     assert result["CCBot"] == "disallowed"
+
+
+WILDCARD_BLOCKS_ALL_ROBOTS_TXT = """
+User-agent: *
+Disallow: /
+"""
+
+
+def test_parse_robots_for_ai_crawlers_falls_back_to_wildcard_disallow():
+    result = parse_robots_for_ai_crawlers(WILDCARD_BLOCKS_ALL_ROBOTS_TXT)
+
+    for ua in ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot", "OAI-SearchBot"]:
+        assert result[ua] == "disallowed"
+
+
+def test_parse_robots_for_ai_crawlers_truly_unmentioned_with_no_wildcard():
+    robots_txt = "User-agent: SomeOtherBot\nDisallow: /\n"
+
+    result = parse_robots_for_ai_crawlers(robots_txt)
+
+    for ua in ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot", "OAI-SearchBot"]:
+        assert result[ua] == "unmentioned"
 
 
 VALID_SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>

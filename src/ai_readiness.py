@@ -59,10 +59,12 @@ def parse_robots_for_ai_crawlers(robots_txt: str) -> dict:
     result = {}
     for ua in AI_CRAWLER_USER_AGENTS:
         key = ua.lower()
-        if key not in blocks:
-            result[ua] = "unmentioned"
-            continue
-        directives = blocks[key]
+        directives = blocks.get(key)
+        if directives is None:
+            directives = blocks.get("*")
+            if directives is None:
+                result[ua] = "unmentioned"
+                continue
         blocks_everything = any(d == "disallow" and path in ("/", "") for d, path in directives)
         result[ua] = "disallowed" if blocks_everything else "allowed"
     return result
