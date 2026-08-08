@@ -110,3 +110,9 @@ def test_lifespan_initializes_db_schema_on_fresh_database(tmp_path, monkeypatch)
         resp = fresh_client.get("/api/sites")
         assert resp.status_code == 200
         assert resp.json() == []
+
+
+def test_undefined_api_path_returns_404_not_index_html():
+    resp = client.get("/api/does-not-exist")
+    assert resp.status_code == 404
+    assert resp.headers["content-type"].startswith("application/json")
