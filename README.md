@@ -52,3 +52,44 @@ Prints a pass/fail summary table to stdout, writes `reports/dashboard.html`
 ```bash
 pytest
 ```
+
+## Web dashboard (optional)
+
+A local Semrush-style web app is available on top of the same `audit_history.db` — a
+richer, always-current alternative to the static `reports/dashboard.html`.
+
+### One-time setup
+
+```bash
+pip install -r requirements.txt   # fastapi/uvicorn are included
+cd web/frontend
+npm install
+npm run build
+cd ../..
+```
+
+### Running
+
+```bash
+source venv/bin/activate
+uvicorn web.backend.main:app --reload
+```
+
+Open http://localhost:8000 in your browser. The backend serves the built frontend
+directly, so this single command is everything you need day to day. Use the "Run Audit"
+button on the Overview page to trigger a new run against all configured sites — its log
+streams live in the browser.
+
+### Frontend development mode
+
+If you're editing the frontend itself, run the Vite dev server separately for hot reload
+(it proxies `/api` calls to the backend per `web/frontend/vite.config.ts`):
+
+```bash
+# terminal 1
+source venv/bin/activate && uvicorn web.backend.main:app --reload
+# terminal 2
+cd web/frontend && npm run dev
+```
+
+Then open the Vite dev server's URL (typically http://localhost:5173) instead of 8000.
