@@ -1,0 +1,5 @@
+sites:
+  - domain: intellifunnellabs.com
+    display_name: IntelliFunnel Labs
+    extra_paths: []
+    banned_terms: []

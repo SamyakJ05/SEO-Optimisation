@@ -1,1 +1,9 @@
-.worktrees/
+credentials.json
+token.json
+.env
+*.db
+venv/
+__pycache__/
+*.pyc
+reports/
+.pytest_cache/

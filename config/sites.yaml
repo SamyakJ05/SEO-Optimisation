@@ -1,0 +1,37 @@
+sites:
+  - domain: intellifunnellabs.com
+    display_name: IntelliFunnel Labs
+    extra_paths: []
+    banned_terms: []
+  - domain: intellifunnel.io
+    display_name: IntelliFunnel
+    extra_paths: []
+    banned_terms: []
+  - domain: reachgrid-networks.com
+    display_name: ReachGrid Networks
+    extra_paths: []
+    banned_terms: []
+  - domain: reboundq.com
+    display_name: ReboundQ
+    extra_paths: []
+    banned_terms: []
+  - domain: summitvertex.com
+    display_name: SummitVertex
+    extra_paths: []
+    banned_terms: []
+  - domain: retainiq.cloud
+    display_name: RetainIQ
+    extra_paths: []
+    banned_terms: []
+  - domain: techshorts.io
+    display_name: TechShorts
+    extra_paths: []
+    banned_terms: []
+  - domain: piccolomind.com
+    display_name: PiccoloMind
+    extra_paths: []
+    banned_terms: []
+  - domain: samyak.space
+    display_name: Samyak Space
+    extra_paths: []
+    banned_terms: []
