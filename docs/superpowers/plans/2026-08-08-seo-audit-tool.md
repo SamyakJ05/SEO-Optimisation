@@ -15,10 +15,13 @@
 - `PAGESPEED_API_KEY` unset → skip PSI calls, log one warning, mark Performance category `N/A` (excluded from that category's score, not scored as 0).
 - Missing `credentials.json` or unverified GSC property → skip that domain's GSC data, log warning, mark `N/A`, never fail the run.
 - `.gitignore` must exclude `credentials.json`, `token.json`, `.env`, `*.db`.
-- All bash/python/pytest commands in every task run from the `seo-audit-tool/` directory
-  with the project venv activated (`source venv/bin/activate`) — the venv and all
-  dependencies (including `playwright install chromium`) are created once in Task 1 and
-  persist on disk for every later task in this worktree.
+- All bash/python/pytest commands in every task run from the project root (the repo/worktree
+  root — Task 1 landed the project flat here rather than in a nested `seo-audit-tool/`
+  subfolder; this was a deviation from the file structure below, confirmed acceptable by the
+  human partner since this repo exists solely to hold this tool) with the project venv
+  activated (`source venv/bin/activate`) — the venv and all dependencies (including
+  `playwright install chromium`) are created once in Task 1 and persist on disk for every
+  later task in this worktree.
 - 9 sites in `config/sites.yaml`: intellifunnellabs.com, intellifunnel.io, reachgrid-networks.com, reboundq.com, summitvertex.com, retainiq.cloud, techshorts.io, piccolomind.com, samyak.space.
 - Spec: `docs/superpowers/specs/2026-08-08-seo-audit-tool-design.md`.
 
@@ -1829,7 +1832,6 @@ git commit -m "Add README with setup and run instructions"
 - [ ] **Step 1: Run the audit against the single-site smoke config**
 
 ```bash
-cd seo-audit-tool
 source venv/bin/activate
 python run_audit.py --sites config/sites.smoke.yaml --out reports/
 ```
