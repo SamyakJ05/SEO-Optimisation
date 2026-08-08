@@ -3,15 +3,15 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.db import init_db
 from web.backend import db_queries, runs, sites_config
 
-DB_PATH = os.environ.get("AUDIT_DB_PATH", "audit_history.db")
-SITES_CONFIG_PATH = os.environ.get("SITES_CONFIG_PATH", "config/sites.yaml")
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DB_PATH = os.environ.get("AUDIT_DB_PATH", os.path.join(REPO_ROOT, "audit_history.db"))
+SITES_CONFIG_PATH = os.environ.get("SITES_CONFIG_PATH", os.path.join(REPO_ROOT, "config", "sites.yaml"))
 
 
 @asynccontextmanager
@@ -71,4 +71,19 @@ def api_stream_run(run_id: str):
 
 _frontend_dist = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "dist")
 if os.path.isdir(_frontend_dist):
-    app.mount("/", StaticFiles(directory=_frontend_dist, html=True), name="frontend")
+    app.mount(
+        "/assets",
+        StaticFiles(directory=os.path.join(_frontend_dist, "assets")),
+        name="frontend-assets",
+    )
+
+    # Catch-all MUST be the last route registered: FastAPI matches routes in
+    # registration order, so every /api/* route above still takes precedence.
+    # Any other path (known SPA route or not) gets index.html with a 200 so
+    # react-router-dom's BrowserRouter can take over client-side — this is
+    # what makes deep links and browser refresh work on non-"/" routes.
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        return FileResponse(os.path.join(_frontend_dist, "index.html"))

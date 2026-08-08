@@ -97,3 +97,16 @@ def test_start_run_409_when_busy(temp_env, monkeypatch):
 def test_stream_run_404_for_unknown_run_id(temp_env):
     resp = client.get("/api/runs/nonexistent/stream")
     assert resp.status_code == 404
+
+
+def test_lifespan_initializes_db_schema_on_fresh_database(tmp_path, monkeypatch):
+    fresh_db_path = str(tmp_path / "brand_new.db")
+    sites_path = tmp_path / "sites.yaml"
+    sites_path.write_text("sites: []\n")
+    monkeypatch.setattr(main_module, "DB_PATH", fresh_db_path)
+    monkeypatch.setattr(main_module, "SITES_CONFIG_PATH", str(sites_path))
+
+    with TestClient(app) as fresh_client:
+        resp = fresh_client.get("/api/sites")
+        assert resp.status_code == 200
+        assert resp.json() == []

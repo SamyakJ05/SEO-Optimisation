@@ -1,3 +1,4 @@
+import sys
 from unittest.mock import MagicMock
 
 import pytest
@@ -34,7 +35,7 @@ def test_start_run_constructs_correct_command_and_registers_job(monkeypatch):
 
     mock_popen.assert_called_once()
     args, kwargs = mock_popen.call_args
-    assert args[0] == ["python", "run_audit.py", "--sites", "config/sites.yaml", "--out", "reports"]
+    assert args[0] == [sys.executable, "run_audit.py", "--sites", "config/sites.yaml", "--out", "reports"]
     assert kwargs["cwd"] == "/repo"
     assert run_id in runs._jobs
     assert runs._jobs[run_id]["status"] == "running"

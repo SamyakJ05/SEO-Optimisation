@@ -1958,3 +1958,13 @@ git commit -m "Fix issues found in end-to-end web app smoke test"
   and `report.*` field access in `SiteDetail.tsx` (Task 11) matches the exact keys the
   original build's `run_audit.py` writes into `result_json` (`seo_data`, `broken_links`,
   `ai_result`, `policy_matches`, `perf_result`, `gsc_result`).
+
+## Known scope reductions vs. design spec
+
+This plan intentionally scoped down two items from the original design spec, accepted as
+v1 tradeoffs rather than implementer drift: the Trends page renders a single SEO-score
+chart instead of one chart per category, and there is no persistent run-status indicator
+in the sidebar — `RunAuditButton` (and its live log) lives only on the Overview page,
+rather than being visible from anywhere in the app as the spec described. Both were
+planning-time decisions to keep the initial build small; revisiting either is a candidate
+for a follow-up iteration, not a bug in this implementation.

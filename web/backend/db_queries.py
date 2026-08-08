@@ -13,7 +13,7 @@ def list_sites_with_latest_scores(db_path: str, sites_config: list[dict]) -> lis
             row = conn.execute(
                 """SELECT run_timestamp, performance_score, seo_score, ai_readiness_score,
                           broken_link_count, result_json
-                   FROM audit_runs WHERE domain = ? ORDER BY run_timestamp DESC LIMIT 1""",
+                   FROM audit_runs WHERE domain = ? ORDER BY run_timestamp DESC, id DESC LIMIT 1""",
                 (domain,),
             ).fetchone()
             if row is None:
@@ -50,7 +50,7 @@ def get_site_detail(db_path: str, domain: str, history_limit: int = 50) -> dict 
     try:
         latest = conn.execute(
             """SELECT run_timestamp, result_json FROM audit_runs
-               WHERE domain = ? ORDER BY run_timestamp DESC LIMIT 1""",
+               WHERE domain = ? ORDER BY run_timestamp DESC, id DESC LIMIT 1""",
             (domain,),
         ).fetchone()
         if latest is None:
@@ -58,7 +58,7 @@ def get_site_detail(db_path: str, domain: str, history_limit: int = 50) -> dict 
         parsed = json.loads(latest["result_json"])
         history_rows = conn.execute(
             """SELECT run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count
-               FROM audit_runs WHERE domain = ? ORDER BY run_timestamp DESC LIMIT ?""",
+               FROM audit_runs WHERE domain = ? ORDER BY run_timestamp DESC, id DESC LIMIT ?""",
             (domain, history_limit),
         ).fetchall()
         history = [dict(r) for r in reversed(history_rows)]
@@ -81,7 +81,7 @@ def list_all_issues(db_path: str, sites_config: list[dict]) -> list[dict]:
             domain = site["domain"]
             row = conn.execute(
                 """SELECT result_json FROM audit_runs
-                   WHERE domain = ? ORDER BY run_timestamp DESC LIMIT 1""",
+                   WHERE domain = ? ORDER BY run_timestamp DESC, id DESC LIMIT 1""",
                 (domain,),
             ).fetchone()
             if row is None:

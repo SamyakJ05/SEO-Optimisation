@@ -1,9 +1,12 @@
 """Audit run job tracking: spawn run_audit.py as a subprocess, track its output."""
 import subprocess
+import sys
 import threading
 import time
 import uuid
 
+# Assumes a single uvicorn worker process — job state is not shared across
+# workers. Do not run this app with --workers > 1.
 _jobs: dict[str, dict] = {}
 _lock = threading.Lock()
 
@@ -19,7 +22,7 @@ def start_run(sites_path: str = "config/sites.yaml", out_dir: str = "reports", c
 
     run_id = str(uuid.uuid4())
     process = subprocess.Popen(
-        ["python", "run_audit.py", "--sites", sites_path, "--out", out_dir],
+        [sys.executable, "run_audit.py", "--sites", sites_path, "--out", out_dir],
         cwd=cwd,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,

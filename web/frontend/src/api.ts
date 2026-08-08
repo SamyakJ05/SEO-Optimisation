@@ -67,6 +67,7 @@ export function streamRun(
   runId: string,
   onLog: (line: string) => void,
   onDone: (exitCode: number) => void,
+  onError: () => void,
 ) {
   const source = new EventSource(`/api/runs/${runId}/stream`)
   source.addEventListener('log', (e) => onLog((e as MessageEvent).data))
@@ -76,6 +77,7 @@ export function streamRun(
   })
   source.onerror = () => {
     source.close()
+    onError()
   }
   return () => source.close()
 }

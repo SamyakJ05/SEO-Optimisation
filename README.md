@@ -61,12 +61,16 @@ richer, always-current alternative to the static `reports/dashboard.html`.
 ### One-time setup
 
 ```bash
+source venv/bin/activate
 pip install -r requirements.txt   # fastapi/uvicorn are included
 cd web/frontend
 npm install
 npm run build
 cd ../..
 ```
+
+Note: run `uvicorn` from the repo root (see "Running" below) so the "Run Audit" button's
+subprocess launches with the expected working directory.
 
 ### Running
 
