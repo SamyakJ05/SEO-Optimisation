@@ -20,7 +20,7 @@ def test_analyze_js_shell_flags_shell_page():
 
 
 def test_analyze_js_shell_passes_normal_page():
-    rendered_text = "Full page content that is present in both raw and rendered versions of this page."
+    rendered_text = "Full page content that is present in both raw and rendered versions of this page. This is a normal web page with server-rendered HTML that does not rely on JavaScript execution to display its content. The same text appears in the raw HTML response and in the rendered output, indicating a properly formatted static or server-side rendered page."
     raw_text = rendered_text
 
     result = analyze_js_shell(raw_text, rendered_text)
