@@ -1,17 +1,31 @@
 """FastAPI app: JSON API + SSE run-trigger + static frontend serving."""
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from src.db import init_db
 from web.backend import db_queries, runs, sites_config
 
 DB_PATH = os.environ.get("AUDIT_DB_PATH", "audit_history.db")
 SITES_CONFIG_PATH = os.environ.get("SITES_CONFIG_PATH", "config/sites.yaml")
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-app = FastAPI(title="seo-audit-tool")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # The web API can be started before any audit run has ever created
+    # audit_history.db (run_audit.py normally calls init_db as its first
+    # step). Read-only endpoints must still degrade gracefully to an
+    # empty-state response instead of crashing with "no such table", so
+    # make sure the schema exists as soon as the app boots.
+    init_db(DB_PATH)
+    yield
+
+
+app = FastAPI(title="seo-audit-tool", lifespan=lifespan)
 
 
 @app.get("/api/sites")
