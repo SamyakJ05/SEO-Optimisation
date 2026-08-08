@@ -113,6 +113,55 @@ def test_lifespan_initializes_db_schema_on_fresh_database(tmp_path, monkeypatch)
 
 
 def test_undefined_api_path_returns_404_not_index_html():
+    """Regression test for the serve_spa catch-all's /api/* exclusion guard.
+
+    The catch-all route (web/backend/main.py's serve_spa) is registered
+    unconditionally now, independent of whether web/frontend/dist/ has been
+    built, specifically so this guard is always live and always exercised by
+    this test -- rather than passing "by accident" because no route matched
+    at all (which is what happened when the catch-all was only registered
+    inside an `if os.path.isdir(_frontend_dist):` block and dist/ didn't
+    exist in this checkout).
+    """
     resp = client.get("/api/does-not-exist")
     assert resp.status_code == 404
     assert resp.headers["content-type"].startswith("application/json")
+
+
+def test_non_api_path_404s_cleanly_when_frontend_not_built():
+    """web/frontend/dist/index.html doesn't exist in this checkout (dist/ is a
+    gitignored build artifact), so a non-API path should hit serve_spa's
+    request-time os.path.isfile(index_path) check and 404 cleanly, rather
+    than crashing or being silently unroutable."""
+    resp = client.get("/some-client-route")
+    assert resp.status_code == 404
+    assert resp.headers["content-type"].startswith("application/json")
+
+
+def test_serve_spa_guard_differentiates_api_from_non_api_when_frontend_built(tmp_path, monkeypatch):
+    """When dist/index.html doesn't exist, /api/* and non-API paths both 404
+    the same way -- so neither test above, alone, proves the `full_path.
+    startswith("api/")` guard is what's doing the work (a temporarily broken
+    guard would still pass both). Prove it here with a real dist/index.html:
+    serve_spa reads main_module._frontend_dist as a module global at request
+    time (not at decoration time), so monkeypatching it here actually
+    changes the catch-all's behavior on the already-registered route.
+
+    - /api/* must still 404 (the guard fires even though index.html exists)
+    - a non-API path must serve the built index.html with 200 (the route is
+      genuinely active, not just present-but-inert)
+    """
+    fake_dist = tmp_path / "dist"
+    fake_dist.mkdir()
+    (fake_dist / "index.html").write_text(
+        "<html><head><title>SEO Audit Dashboard</title></head><body></body></html>"
+    )
+    monkeypatch.setattr(main_module, "_frontend_dist", str(fake_dist))
+
+    api_resp = client.get("/api/does-not-exist-either")
+    assert api_resp.status_code == 404
+    assert api_resp.headers["content-type"].startswith("application/json")
+
+    spa_resp = client.get("/some-client-route")
+    assert spa_resp.status_code == 200
+    assert "SEO Audit Dashboard" in spa_resp.text

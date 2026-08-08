@@ -77,13 +77,21 @@ if os.path.isdir(_frontend_dist):
         name="frontend-assets",
     )
 
-    # Catch-all MUST be the last route registered: FastAPI matches routes in
-    # registration order, so every /api/* route above still takes precedence.
-    # Any other path (known SPA route or not) gets index.html with a 200 so
-    # react-router-dom's BrowserRouter can take over client-side — this is
-    # what makes deep links and browser refresh work on non-"/" routes.
-    @app.get("/{full_path:path}")
-    def serve_spa(full_path: str):
-        if full_path.startswith("api/"):
-            raise HTTPException(status_code=404, detail="Not Found")
-        return FileResponse(os.path.join(_frontend_dist, "index.html"))
+
+# Catch-all MUST be the last route registered: FastAPI matches routes in
+# registration order, so every /api/* route above still takes precedence.
+# Registered unconditionally (not gated on os.path.isdir(_frontend_dist)) so
+# its /api/* exclusion guard is always live and always testable, regardless
+# of whether the frontend has been built. Any other path (known SPA route or
+# not) gets index.html with a 200 so react-router-dom's BrowserRouter can
+# take over client-side — this is what makes deep links and browser refresh
+# work on non-"/" routes. If the frontend hasn't been built, index.html
+# won't exist and we 404 cleanly instead of crashing.
+@app.get("/{full_path:path}")
+def serve_spa(full_path: str):
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="Not Found")
+    index_path = os.path.join(_frontend_dist, "index.html")
+    if not os.path.isfile(index_path):
+        raise HTTPException(status_code=404, detail="Frontend not built")
+    return FileResponse(index_path)

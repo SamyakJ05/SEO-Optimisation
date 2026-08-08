@@ -20,6 +20,8 @@ def init_db(db_path: str) -> None:
     conn = sqlite3.connect(db_path, timeout=10)
     try:
         conn.execute(SCHEMA)
+        # Must run before any DML on this connection -- PRAGMA journal_mode
+        # can't change mid-transaction, so it stays first if this function grows later.
         conn.execute("PRAGMA journal_mode=WAL")
         conn.commit()
     finally:

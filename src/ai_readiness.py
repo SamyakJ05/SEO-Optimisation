@@ -65,7 +65,9 @@ def parse_robots_for_ai_crawlers(robots_txt: str) -> dict:
             if directives is None:
                 result[ua] = "unmentioned"
                 continue
-        blocks_everything = any(d == "disallow" and path in ("/", "") for d, path in directives)
+        # A bare "Disallow:" with an empty value means "nothing is disallowed"
+        # (RFC 9309) -- i.e. allowed. Only "Disallow: /" blocks everything.
+        blocks_everything = any(d == "disallow" and path == "/" for d, path in directives)
         result[ua] = "disallowed" if blocks_everything else "allowed"
     return result
 

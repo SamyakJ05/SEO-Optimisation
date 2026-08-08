@@ -118,6 +118,15 @@ def test_parse_robots_for_ai_crawlers_truly_unmentioned_with_no_wildcard():
         assert result[ua] == "unmentioned"
 
 
+def test_parse_robots_for_ai_crawlers_bare_disallow_means_allow_all():
+    robots_txt = "User-agent: *\nDisallow:\n"
+
+    result = parse_robots_for_ai_crawlers(robots_txt)
+
+    for ua in ["GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "CCBot", "OAI-SearchBot"]:
+        assert result[ua] == "allowed"
+
+
 VALID_SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://example.com/</loc></url>
@@ -139,6 +148,7 @@ def test_validate_sitemap_invalid():
     assert result["valid"] is False
     assert result["url_count"] == 0
     assert result["error"] is not None
+    assert result["is_index"] is False
 
 
 SITEMAPINDEX_XML = """<?xml version="1.0" encoding="UTF-8"?>
