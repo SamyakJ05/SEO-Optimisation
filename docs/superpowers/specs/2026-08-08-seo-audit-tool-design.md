@@ -23,6 +23,7 @@ empty by default:
 - retainiq.cloud
 - techshorts.io
 - piccolomind.com
+- samyak.space
 
 ## Architecture
 
