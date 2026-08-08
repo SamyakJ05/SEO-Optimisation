@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""CLI entrypoint: python run_audit.py --sites config/sites.yaml [--out reports/]"""
+import argparse
+import datetime
+import logging
+import os
+
+import yaml
+
+from src.ai_readiness import analyze_js_shell, parse_robots_for_ai_crawlers, validate_sitemap
+from src.crawler import crawl_site
+from src.db import init_db, insert_run
+from src.performance import run_performance_checks
+from src.policy_checks import check_banned_terms
+from src.report import build_site_report, render_dashboard
+from src.search_console import run_search_console_checks
+from src.seo_checks import check_broken_links, extract_seo_data
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("run_audit")
+
+
+def audit_one_site(site_cfg: dict) -> dict | None:
+    domain = site_cfg["domain"]
+    try:
+        crawl_result = crawl_site(site_cfg)
+        homepage = crawl_result["pages"][0]
+
+        seo_data = extract_seo_data(homepage["rendered"]["html"], base_url=f"https://{domain}")
+        broken_links = check_broken_links(seo_data["internal_links"])
+
+        js_shell = analyze_js_shell(homepage["raw"]["text"], homepage["rendered"]["text"])
+        robots_result = parse_robots_for_ai_crawlers(crawl_result["robots_txt"] or "")
+        sitemap_result = validate_sitemap(crawl_result["sitemap_xml"] or "<urlset></urlset>")
+        ai_result = {"js_shell": js_shell, "robots": robots_result, "sitemap": sitemap_result}
+
+        policy_matches = check_banned_terms(homepage["rendered"]["text"], site_cfg.get("banned_terms", []))
+
+        perf_result = run_performance_checks(f"https://{domain}", os.environ.get("PAGESPEED_API_KEY"))
+        gsc_result = run_search_console_checks(domain)
+
+        report = build_site_report(site_cfg, crawl_result, seo_data, broken_links, ai_result, policy_matches, perf_result)
+        report["gsc_result"] = gsc_result
+        return report
+    except Exception as exc:
+        logger.error("Audit failed for %s: %s", domain, exc)
+        return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run SEO/site-health audit across configured sites.")
+    parser.add_argument("--sites", required=True, help="Path to sites YAML config")
+    parser.add_argument("--out", default="reports", help="Output directory for dashboard.html")
+    args = parser.parse_args()
+
+    with open(args.sites) as f:
+        config = yaml.safe_load(f)
+
+    os.makedirs(args.out, exist_ok=True)
+    db_path = "audit_history.db"
+    init_db(db_path)
+
+    run_timestamp = datetime.datetime.now().isoformat(timespec="seconds")
+    site_reports = []
+
+    for site_cfg in config["sites"]:
+        logger.info("Auditing %s", site_cfg["domain"])
+        report = audit_one_site(site_cfg)
+        if report is None:
+            continue
+        site_reports.append(report)
+        insert_run(
+            db_path,
+            domain=report["domain"],
+            run_timestamp=run_timestamp,
+            performance_score=report["scores"]["performance"],
+            seo_score=report["scores"]["seo"],
+            ai_readiness_score=report["scores"]["ai_readiness"],
+            broken_link_count=report["broken_link_count"],
+            result_json=str(report["scores"]),
+        )
+
+    output_path = os.path.join(args.out, "dashboard.html")
+    render_dashboard(site_reports, db_path, "templates/dashboard.html.j2", output_path)
+
+    print(f"\n{'Domain':<30}{'Perf':<8}{'SEO':<8}{'AI':<8}{'UI/UX':<8}{'Policy':<8}{'Broken':<8}")
+    for r in site_reports:
+        s = r["scores"]
+        fmt = lambda v: "N/A" if v is None else f"{v:.0f}"
+        print(f"{r['domain']:<30}{fmt(s['performance']):<8}{fmt(s['seo']):<8}{fmt(s['ai_readiness']):<8}"
+              f"{fmt(s['ui_ux']):<8}{fmt(s['policy']):<8}{r['broken_link_count']:<8}")
+    print(f"\nDashboard written to {output_path}")
+
+
+if __name__ == "__main__":
+    main()
