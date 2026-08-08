@@ -98,6 +98,7 @@ mkdir -p web/backend
 ```
 fastapi==0.115.0
 uvicorn[standard]==0.31.0
+httpx==0.27.2
 ```
 
 - [ ] **Step 3: Install the new dependencies into the existing venv**
