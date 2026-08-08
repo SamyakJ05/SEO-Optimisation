@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 from unittest.mock import MagicMock
 from src.seo_checks import extract_seo_data, check_broken_links
+from src.policy_checks import check_banned_terms
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -62,3 +63,18 @@ def test_check_broken_links_mixed_results():
     assert results[0] == {"url": "https://example.com/ok", "status": 200, "broken": False, "error": None}
     assert results[1]["status"] == 404
     assert results[1]["broken"] is True
+
+
+def test_check_banned_terms_finds_exact_matches():
+    text = "Our platform integrates with LegacyBrandX for seamless workflows."
+    matches = check_banned_terms(text, ["LegacyBrandX"])
+
+    assert len(matches) == 1
+    assert matches[0]["term"] == "LegacyBrandX"
+    assert "LegacyBrandX" in matches[0]["context"]
+
+
+def test_check_banned_terms_no_matches():
+    text = "Nothing objectionable here."
+    matches = check_banned_terms(text, ["LegacyBrandX"])
+    assert matches == []
