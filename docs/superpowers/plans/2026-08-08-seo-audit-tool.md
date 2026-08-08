@@ -15,6 +15,10 @@
 - `PAGESPEED_API_KEY` unset → skip PSI calls, log one warning, mark Performance category `N/A` (excluded from that category's score, not scored as 0).
 - Missing `credentials.json` or unverified GSC property → skip that domain's GSC data, log warning, mark `N/A`, never fail the run.
 - `.gitignore` must exclude `credentials.json`, `token.json`, `.env`, `*.db`.
+- All bash/python/pytest commands in every task run from the `seo-audit-tool/` directory
+  with the project venv activated (`source venv/bin/activate`) — the venv and all
+  dependencies (including `playwright install chromium`) are created once in Task 1 and
+  persist on disk for every later task in this worktree.
 - 9 sites in `config/sites.yaml`: intellifunnellabs.com, intellifunnel.io, reachgrid-networks.com, reboundq.com, summitvertex.com, retainiq.cloud, techshorts.io, piccolomind.com, samyak.space.
 - Spec: `docs/superpowers/specs/2026-08-08-seo-audit-tool-design.md`.
 
@@ -169,10 +173,28 @@ sites:
 ```python
 ```
 
-- [ ] **Step 8: Commit**
+- [ ] **Step 8: Create venv and install all dependencies** (every later task in this plan
+  assumes this venv exists and is activated — see Global Constraints)
 
 ```bash
 cd seo-audit-tool
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+playwright install chromium
+```
+
+- [ ] **Step 9: Verify the install**
+
+```bash
+python3 -c "import requests, bs4, lxml, playwright, yaml, jinja2, googleapiclient; print('deps OK')"
+```
+
+Expected: prints `deps OK` with no `ModuleNotFoundError`.
+
+- [ ] **Step 10: Commit** (venv/ itself is gitignored, only source files are committed)
+
+```bash
 git add .gitignore requirements.txt pytest.ini config/sites.yaml config/sites.smoke.yaml src/__init__.py
 git commit -m "Scaffold seo-audit-tool project structure"
 ```
@@ -1028,7 +1050,7 @@ print('crawler.py OK')
 "
 ```
 
-Expected: prints `crawler.py OK`. Requires `playwright install chromium` to have been run (Task 15).
+Expected: prints `crawler.py OK`. Uses the venv+chromium installed in Task 1.
 
 - [ ] **Step 3: Commit**
 
@@ -1714,7 +1736,7 @@ git commit -m "Add run_audit.py CLI entrypoint"
 
 ---
 
-### Task 15: `README.md`, venv setup, full test suite
+### Task 15: `README.md`, full test suite
 
 **Files:**
 - Create: `README.md`
@@ -1781,17 +1803,7 @@ pytest
 ```
 ```
 
-- [ ] **Step 2: Set up venv and install dependencies**
-
-```bash
-cd seo-audit-tool
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-playwright install chromium
-```
-
-- [ ] **Step 3: Run the full test suite**
+- [ ] **Step 2: Run the full test suite** (venv from Task 1 is already active in this worktree)
 
 ```bash
 pytest -v
@@ -1799,7 +1811,7 @@ pytest -v
 
 Expected: all tests from Tasks 2–7 pass (10 tests total: 3 in `test_seo_checks.py`'s SEO extraction + broken-links + banned-terms groups, plus 6 in `test_ai_readiness.py`... exact count doesn't matter, 0 failures does). If anything fails, fix the implementation (not the test) unless the test itself has a bug, then rerun until green.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 3: Commit**
 
 ```bash
 git add README.md
