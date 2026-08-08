@@ -29,6 +29,34 @@ def test_analyze_js_shell_passes_normal_page():
     assert result["ratio"] == 1.0
 
 
+def test_analyze_js_shell_flags_shell_page_from_unnormalized_raw_html():
+    """Regression test for the run_audit.py pipeline bug where raw HTML (tags/scripts
+    included) was compared directly against rendered plain text. Both sides must be
+    passed through the same BeautifulSoup(...).get_text(...) extraction before
+    comparison, or a real JS-shell SPA (whose raw HTML is padded with a large inline
+    script bundle) will never trip the is_js_shell floor/ratio checks."""
+    raw_html = (
+        "<html><head><script>"
+        + ("window.__INLINE_BUNDLE__ = 'x'; " * 200)
+        + "</script></head><body><div id=\"root\"></div></body></html>"
+    )
+    rendered_html = (FIXTURES / "js_shell_rendered.html").read_text()
+
+    raw_text = BeautifulSoup(raw_html, "lxml").get_text(separator=" ", strip=True)
+    rendered_text = BeautifulSoup(rendered_html, "lxml").get_text(separator=" ", strip=True)
+
+    result = analyze_js_shell(raw_text, rendered_text)
+
+    assert result["is_js_shell"] is True
+
+    # Demonstrate the bug this guards against: comparing raw HTML *source* (tags,
+    # scripts, and all) against rendered text — as the old run_audit.py code did —
+    # would have hidden the shell because the inline bundle inflates raw length past
+    # the rendered text length, producing a ratio > 1 and failing to flag it.
+    buggy_result = analyze_js_shell(raw_html, rendered_text)
+    assert buggy_result["is_js_shell"] is False
+
+
 ROBOTS_TXT = """
 User-agent: GPTBot
 Disallow: /
@@ -50,6 +78,22 @@ def test_parse_robots_for_ai_crawlers():
     assert result["Google-Extended"] == "unmentioned"
     assert result["CCBot"] == "unmentioned"
     assert result["OAI-SearchBot"] == "unmentioned"
+
+
+GROUPED_ROBOTS_TXT = """
+User-agent: GPTBot
+User-agent: CCBot
+Disallow: /
+"""
+
+
+def test_parse_robots_for_ai_crawlers_grouped_user_agents():
+    """Regression test: consecutive User-agent lines sharing one rule block must all
+    receive the directives that follow, not just the last-seen agent in the group."""
+    result = parse_robots_for_ai_crawlers(GROUPED_ROBOTS_TXT)
+
+    assert result["GPTBot"] == "disallowed"
+    assert result["CCBot"] == "disallowed"
 
 
 VALID_SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>

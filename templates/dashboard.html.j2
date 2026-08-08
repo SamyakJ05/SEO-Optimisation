@@ -44,6 +44,13 @@
     {% endfor %}
     <div class="score-row"><span>Broken links</span><span>{{ site.broken_link_count }}</span></div>
 
+    {% if site.gsc_result %}
+    <div class="score-row"><span>GSC Clicks (90d)</span><span>{{ site.gsc_result.clicks }}</span></div>
+    <div class="score-row"><span>GSC Impressions (90d)</span><span>{{ site.gsc_result.impressions }}</span></div>
+    {% else %}
+    <div class="score-row"><span>Search Console</span><span class="badge na">N/A</span></div>
+    {% endif %}
+
     {% if site.history and site.history|length > 1 %}
     <div class="trend">
       <svg width="240" height="40" viewBox="0 0 240 40">

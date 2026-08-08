@@ -2,10 +2,12 @@
 """CLI entrypoint: python run_audit.py --sites config/sites.yaml [--out reports/]"""
 import argparse
 import datetime
+import json
 import logging
 import os
 
 import yaml
+from bs4 import BeautifulSoup
 
 from src.ai_readiness import analyze_js_shell, parse_robots_for_ai_crawlers, validate_sitemap
 from src.crawler import crawl_site
@@ -26,10 +28,17 @@ def audit_one_site(site_cfg: dict) -> dict | None:
         crawl_result = crawl_site(site_cfg)
         homepage = crawl_result["pages"][0]
 
-        seo_data = extract_seo_data(homepage["rendered"]["html"], base_url=f"https://{domain}")
-        broken_links = check_broken_links(seo_data["internal_links"])
+        if homepage["rendered"]["error"] or homepage["raw"]["error"]:
+            logger.error("Crawl failed for %s: raw_error=%s rendered_error=%s",
+                         domain, homepage["raw"]["error"], homepage["rendered"]["error"])
+            return None
 
-        js_shell = analyze_js_shell(homepage["raw"]["text"], homepage["rendered"]["text"])
+        seo_data = extract_seo_data(homepage["rendered"]["html"], base_url=f"https://{domain}")
+        broken_links = check_broken_links(list(dict.fromkeys(seo_data["internal_links"])))
+
+        raw_soup = BeautifulSoup(homepage["raw"]["text"], "lxml")
+        raw_text = raw_soup.get_text(separator=" ", strip=True)
+        js_shell = analyze_js_shell(raw_text, homepage["rendered"]["text"])
         robots_result = parse_robots_for_ai_crawlers(crawl_result["robots_txt"] or "")
         sitemap_result = validate_sitemap(crawl_result["sitemap_xml"] or "<urlset></urlset>")
         ai_result = {"js_shell": js_shell, "robots": robots_result, "sitemap": sitemap_result}
@@ -77,7 +86,14 @@ def main():
             seo_score=report["scores"]["seo"],
             ai_readiness_score=report["scores"]["ai_readiness"],
             broken_link_count=report["broken_link_count"],
-            result_json=str(report["scores"]),
+            result_json=json.dumps(report["scores"] | {
+                "seo_data": report["seo_data"],
+                "broken_links": report["broken_links"],
+                "ai_result": report["ai_result"],
+                "policy_matches": report["policy_matches"],
+                "perf_result": report["perf_result"],
+                "gsc_result": report["gsc_result"],
+            }),
         )
 
     output_path = os.path.join(args.out, "dashboard.html")

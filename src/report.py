@@ -119,7 +119,7 @@ def render_dashboard(site_reports: list[dict], db_path: str, template_path: str,
     for report in site_reports:
         report["history"] = get_history(db_path, report["domain"])
 
-    env = Environment(loader=FileSystemLoader(searchpath="."))
+    env = Environment(loader=FileSystemLoader(searchpath="."), autoescape=True)
     template = env.get_template(template_path)
     html = template.render(
         site_reports=site_reports,

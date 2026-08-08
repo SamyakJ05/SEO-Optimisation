@@ -30,6 +30,7 @@ def _parse_robots_blocks(robots_txt: str) -> dict:
     """Return {user_agent_lower: [(directive, path), ...]} from raw robots.txt text."""
     blocks: dict[str, list] = {}
     current_agents: list[str] = []
+    prev_was_user_agent = False
     for line in robots_txt.splitlines():
         line = line.split("#", 1)[0].strip()
         if not line or ":" not in line:
@@ -39,15 +40,17 @@ def _parse_robots_blocks(robots_txt: str) -> dict:
         value = value.strip()
         if field == "user-agent":
             agent = value.lower()
-            if current_agents and blocks.get(current_agents[0]) == []:
-                pass
-            current_agents = [agent]
+            if not prev_was_user_agent:
+                current_agents = []
+            current_agents.append(agent)
             blocks.setdefault(agent, [])
+            prev_was_user_agent = True
         elif field in ("disallow", "allow") and current_agents:
             for agent in current_agents:
                 blocks[agent].append((field, value))
+            prev_was_user_agent = False
         else:
-            continue
+            prev_was_user_agent = False
     return blocks
 
 
