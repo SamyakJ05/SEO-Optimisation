@@ -42,3 +42,31 @@ def list_sites_with_latest_scores(db_path: str, sites_config: list[dict]) -> lis
         return results
     finally:
         conn.close()
+
+
+def get_site_detail(db_path: str, domain: str, history_limit: int = 50) -> dict | None:
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        latest = conn.execute(
+            """SELECT run_timestamp, result_json FROM audit_runs
+               WHERE domain = ? ORDER BY run_timestamp DESC LIMIT 1""",
+            (domain,),
+        ).fetchone()
+        if latest is None:
+            return None
+        parsed = json.loads(latest["result_json"])
+        history_rows = conn.execute(
+            """SELECT run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count
+               FROM audit_runs WHERE domain = ? ORDER BY run_timestamp DESC LIMIT ?""",
+            (domain, history_limit),
+        ).fetchall()
+        history = [dict(r) for r in reversed(history_rows)]
+        return {
+            "domain": domain,
+            "run_timestamp": latest["run_timestamp"],
+            "report": parsed,
+            "history": history,
+        }
+    finally:
+        conn.close()

@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from web.backend.db_queries import list_sites_with_latest_scores
+from web.backend.db_queries import list_sites_with_latest_scores, get_site_detail
 
 SCHEMA = """
 CREATE TABLE audit_runs (
@@ -58,3 +58,18 @@ def test_list_sites_with_latest_scores_includes_unaudited_sites(seeded_db):
     assert unaudited["run_timestamp"] is None
     assert unaudited["scores"] == {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None}
     assert unaudited["broken_link_count"] is None
+
+
+def test_get_site_detail_returns_none_for_unknown_domain(seeded_db):
+    assert get_site_detail(seeded_db, "nonexistent.com") is None
+
+
+def test_get_site_detail_returns_report_and_history(seeded_db):
+    detail = get_site_detail(seeded_db, "audited.com")
+
+    assert detail["domain"] == "audited.com"
+    assert detail["run_timestamp"] == "2026-08-09T00:00:00"
+    assert detail["report"]["seo"] == 90.0
+    assert detail["report"]["ai_readiness"] == 100.0
+    assert len(detail["history"]) == 1
+    assert detail["history"][0]["seo_score"] == 90.0
