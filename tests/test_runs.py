@@ -86,3 +86,23 @@ def test_stream_lines_from_yields_log_then_done_for_completed_job():
 def test_stream_lines_from_returns_nothing_for_unknown_run_id():
     events = list(runs.stream_lines_from("nonexistent"))
     assert events == []
+
+
+def test_start_run_second_call_raises_before_first_pump_starts(monkeypatch):
+    mock_process = MagicMock()
+    mock_process.stdout = iter([])
+    mock_process.returncode = 0
+    mock_popen = MagicMock(return_value=mock_process)
+    monkeypatch.setattr(runs.subprocess, "Popen", mock_popen)
+
+    mock_thread = MagicMock()
+    mock_thread_class = MagicMock(return_value=mock_thread)
+    monkeypatch.setattr(runs.threading, "Thread", mock_thread_class)
+
+    first_run_id = runs.start_run()
+
+    assert runs._jobs[first_run_id]["status"] == "running"
+    assert runs._jobs[first_run_id]["process"] is mock_process
+
+    with pytest.raises(RuntimeError):
+        runs.start_run()

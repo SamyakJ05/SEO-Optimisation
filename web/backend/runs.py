@@ -17,10 +17,18 @@ def is_busy() -> bool:
 
 
 def start_run(sites_path: str = "config/sites.yaml", out_dir: str = "reports", cwd: str | None = None) -> str:
-    if is_busy():
-        raise RuntimeError("A run is already in progress")
-
     run_id = str(uuid.uuid4())
+    with _lock:
+        if any(job["status"] == "running" for job in _jobs.values()):
+            raise RuntimeError("A run is already in progress")
+        _jobs[run_id] = {
+            "process": None,
+            "status": "running",
+            "log_lines": [],
+            "started_at": time.time(),
+            "exit_code": None,
+        }
+
     process = subprocess.Popen(
         [sys.executable, "run_audit.py", "--sites", sites_path, "--out", out_dir],
         cwd=cwd,
@@ -30,13 +38,7 @@ def start_run(sites_path: str = "config/sites.yaml", out_dir: str = "reports", c
         bufsize=1,
     )
     with _lock:
-        _jobs[run_id] = {
-            "process": process,
-            "status": "running",
-            "log_lines": [],
-            "started_at": time.time(),
-            "exit_code": None,
-        }
+        _jobs[run_id]["process"] = process
 
     thread = threading.Thread(target=_pump_output, args=(run_id,), daemon=True)
     thread.start()
