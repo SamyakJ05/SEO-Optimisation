@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SEO Audit Dashboard</title>
+<style>
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 24px; background: #f5f5f7; color: #1d1d1f; }
+  h1 { margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .card h2 { margin: 0 0 12px; font-size: 16px; }
+  .score-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+  .badge { padding: 2px 8px; border-radius: 6px; font-weight: 600; font-size: 13px; }
+  .green { background: #d1f4dc; color: #0a6b2d; }
+  .amber { background: #fff0c2; color: #8a5a00; }
+  .red { background: #fdd; color: #a3121a; }
+  .na { background: #e5e5ea; color: #6e6e73; }
+  .issues { margin-top: 32px; }
+  .issue { background: #fff; border-left: 4px solid #a3121a; padding: 8px 12px; margin-bottom: 8px; border-radius: 4px; font-size: 14px; }
+  .trend { margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>SEO Audit Dashboard</h1>
+<p>Generated: {{ generated_at }}</p>
+
+<div class="grid">
+{% for site in site_reports %}
+  <div class="card">
+    <h2>{{ site.display_name }} <small>({{ site.domain }})</small></h2>
+    {% for category, value in site.scores.items() %}
+      <div class="score-row">
+        <span>{{ category | replace('_', ' ') | title }}</span>
+        {% if value is none %}
+          <span class="badge na">N/A</span>
+        {% elif value >= 80 %}
+          <span class="badge green">{{ value }}</span>
+        {% elif value >= 50 %}
+          <span class="badge amber">{{ value }}</span>
+        {% else %}
+          <span class="badge red">{{ value }}</span>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <div class="score-row"><span>Broken links</span><span>{{ site.broken_link_count }}</span></div>
+
+    {% if site.history and site.history|length > 1 %}
+    <div class="trend">
+      <svg width="240" height="40" viewBox="0 0 240 40">
+        <polyline fill="none" stroke="#0a6b2d" stroke-width="2" points="
+          {% for point in site.history %}{{ (loop.index0 * (240 / (site.history|length - 1))) | round(1) }},{{ (40 - ((point.seo_score or 0) * 0.4)) | round(1) }}{% if not loop.last %} {% endif %}{% endfor %}
+        " />
+      </svg>
+      <small>SEO score trend (last {{ site.history|length }} runs)</small>
+    </div>
+    {% endif %}
+  </div>
+{% endfor %}
+</div>
+
+<div class="issues">
+  <h2>Flagged Issues</h2>
+  {% for site in site_reports %}
+    {% for link in site.broken_links %}
+      <div class="issue"><strong>{{ site.domain }}</strong> — broken link: {{ link.url }} ({{ link.status or link.error }})</div>
+    {% endfor %}
+    {% for match in site.policy_matches %}
+      <div class="issue"><strong>{{ site.domain }}</strong> — banned term "{{ match.term }}": {{ match.context }}</div>
+    {% endfor %}
+    {% if site.ai_result.js_shell.is_js_shell %}
+      <div class="issue"><strong>{{ site.domain }}</strong> — page is a JS shell (raw/rendered ratio {{ (site.ai_result.js_shell.ratio * 100) | round(1) }}%)</div>
+    {% endif %}
+  {% endfor %}
+</div>
+</body>
+</html>

@@ -1,5 +1,11 @@
 """Per-category scoring (0-100) and site report aggregation."""
 
+import datetime
+
+from jinja2 import Environment, FileSystemLoader
+
+from src.db import get_history
+
 
 def score_performance(perf_result: dict | None) -> float | None:
     if perf_result is None:
@@ -107,3 +113,18 @@ def build_site_report(
         "policy_matches": policy_matches,
         "perf_result": perf_result,
     }
+
+
+def render_dashboard(site_reports: list[dict], db_path: str, template_path: str, output_path: str) -> None:
+    for report in site_reports:
+        report["history"] = get_history(db_path, report["domain"])
+
+    env = Environment(loader=FileSystemLoader(searchpath="."))
+    template = env.get_template(template_path)
+    html = template.render(
+        site_reports=site_reports,
+        generated_at=datetime.datetime.now().isoformat(timespec="seconds"),
+    )
+
+    with open(output_path, "w") as f:
+        f.write(html)
