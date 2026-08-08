@@ -47,7 +47,7 @@ def score_ai_readiness(js_shell_result: dict, robots_result: dict, sitemap_resul
     score -= disallowed_count * 5
     if not sitemap_result["valid"]:
         score -= 20
-    elif sitemap_result["url_count"] == 0:
+    elif sitemap_result["url_count"] == 0 and not sitemap_result.get("is_index", False):
         score -= 10
     return max(0.0, round(score, 1))
 

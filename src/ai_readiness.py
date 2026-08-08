@@ -74,7 +74,9 @@ def validate_sitemap(sitemap_xml: str) -> dict:
     try:
         root = ET.fromstring(sitemap_xml)
     except ET.ParseError as exc:
-        return {"valid": False, "url_count": 0, "error": str(exc)}
+        return {"valid": False, "url_count": 0, "error": str(exc), "is_index": False}
 
+    root_tag = root.tag.rsplit("}", 1)[-1]
+    is_index = root_tag == "sitemapindex"
     url_count = sum(1 for el in root.iter() if el.tag.endswith("}loc") or el.tag == "loc")
-    return {"valid": True, "url_count": url_count, "error": None}
+    return {"valid": True, "url_count": url_count, "error": None, "is_index": is_index}

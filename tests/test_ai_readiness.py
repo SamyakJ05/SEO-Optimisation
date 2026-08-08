@@ -139,3 +139,24 @@ def test_validate_sitemap_invalid():
     assert result["valid"] is False
     assert result["url_count"] == 0
     assert result["error"] is not None
+
+
+SITEMAPINDEX_XML = """<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://example.com/sitemap1.xml</loc></sitemap>
+  <sitemap><loc>https://example.com/sitemap2.xml</loc></sitemap>
+</sitemapindex>"""
+
+
+def test_validate_sitemap_detects_sitemapindex():
+    result = validate_sitemap(SITEMAPINDEX_XML)
+
+    assert result["valid"] is True
+    assert result["is_index"] is True
+    assert result["url_count"] == 2
+
+
+def test_validate_sitemap_urlset_is_not_index():
+    result = validate_sitemap(VALID_SITEMAP)
+
+    assert result["is_index"] is False
