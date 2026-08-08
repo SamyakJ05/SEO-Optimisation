@@ -1,0 +1,109 @@
+"""Per-category scoring (0-100) and site report aggregation."""
+
+
+def score_performance(perf_result: dict | None) -> float | None:
+    if perf_result is None:
+        return None
+    scores = [
+        s["performance_score"]
+        for s in (perf_result.get("mobile"), perf_result.get("desktop"))
+        if s and s.get("performance_score") is not None
+    ]
+    return round(sum(scores) / len(scores), 1) if scores else None
+
+
+def score_seo(seo_data: dict, broken_links: list[dict]) -> float:
+    score = 100.0
+    if not seo_data["title"]:
+        score -= 10
+    if not seo_data["meta_description"]:
+        score -= 10
+    if not seo_data["canonical"]:
+        score -= 10
+    if not seo_data["headings"]["h1"]:
+        score -= 10
+    if not seo_data["has_viewport_meta"]:
+        score -= 10
+    if any(item["error"] for item in seo_data["json_ld"]):
+        score -= 10
+
+    broken_count = sum(1 for link in broken_links if link["broken"])
+    score -= min(broken_count, 30)
+
+    score -= min(seo_data["images_missing_alt"] * 2, 20)
+
+    return max(0.0, round(score, 1))
+
+
+def score_ai_readiness(js_shell_result: dict, robots_result: dict, sitemap_result: dict) -> float:
+    score = 40.0 if js_shell_result["is_js_shell"] else 100.0
+    disallowed_count = sum(1 for status in robots_result.values() if status == "disallowed")
+    score -= disallowed_count * 5
+    if not sitemap_result["valid"]:
+        score -= 20
+    elif sitemap_result["url_count"] == 0:
+        score -= 10
+    return max(0.0, round(score, 1))
+
+
+def score_ui_ux(seo_data: dict) -> float:
+    score = 100.0
+    h1_count = len(seo_data["headings"]["h1"])
+    if h1_count == 0:
+        score -= 30
+    elif h1_count > 1:
+        score -= 15
+
+    expected_og = {"og:title", "og:description", "og:image"}
+    missing_og = expected_og - set(seo_data["og_tags"].keys())
+    score -= min(len(missing_og) * 5, 15)
+
+    if not seo_data["twitter_tags"].get("twitter:card"):
+        score -= 5
+
+    if seo_data["word_count"] < 200:
+        score -= 20
+
+    return max(0.0, round(score, 1))
+
+
+def score_policy(banned_term_matches: list[dict], banned_terms_configured: list[str]) -> float:
+    if not banned_terms_configured:
+        return 100.0
+    score = 100.0 - (len(banned_term_matches) * 20)
+    return max(0.0, round(score, 1))
+
+
+def build_site_report(
+    site_cfg: dict,
+    crawl_result: dict,
+    seo_data: dict,
+    broken_links: list[dict],
+    ai_result: dict,
+    policy_matches: list[dict],
+    perf_result: dict | None,
+) -> dict:
+    perf_score = score_performance(perf_result)
+    seo_score = score_seo(seo_data, broken_links)
+    ai_score = score_ai_readiness(ai_result["js_shell"], ai_result["robots"], ai_result["sitemap"])
+    ui_ux_score = score_ui_ux(seo_data)
+    policy_score = score_policy(policy_matches, site_cfg.get("banned_terms", []))
+    broken_count = sum(1 for link in broken_links if link["broken"])
+
+    return {
+        "domain": site_cfg["domain"],
+        "display_name": site_cfg.get("display_name", site_cfg["domain"]),
+        "scores": {
+            "performance": perf_score,
+            "seo": seo_score,
+            "ai_readiness": ai_score,
+            "ui_ux": ui_ux_score,
+            "policy": policy_score,
+        },
+        "broken_link_count": broken_count,
+        "seo_data": seo_data,
+        "broken_links": [link for link in broken_links if link["broken"]],
+        "ai_result": ai_result,
+        "policy_matches": policy_matches,
+        "perf_result": perf_result,
+    }
