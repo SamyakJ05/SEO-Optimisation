@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 
-from web.backend.db_queries import list_sites_with_latest_scores, get_site_detail
+from web.backend.db_queries import list_sites_with_latest_scores, get_site_detail, list_all_issues
 
 SCHEMA = """
 CREATE TABLE audit_runs (
@@ -73,3 +73,54 @@ def test_get_site_detail_returns_report_and_history(seeded_db):
     assert detail["report"]["ai_readiness"] == 100.0
     assert len(detail["history"]) == 1
     assert detail["history"][0]["seo_score"] == 90.0
+
+
+@pytest.fixture
+def seeded_db_with_issues(tmp_path):
+    db_path = str(tmp_path / "audit_history.db")
+    conn = sqlite3.connect(db_path)
+    conn.execute(SCHEMA)
+    result = {
+        "performance": None, "seo": 60.0, "ai_readiness": 40.0, "ui_ux": 80.0, "policy": 80.0,
+        "seo_data": {},
+        "broken_links": [{"url": "https://audited.com/dead", "status": 404, "broken": True, "error": None}],
+        "ai_result": {"js_shell": {"is_js_shell": True, "ratio": 0.05}},
+        "policy_matches": [{"term": "BadBrand", "index": 5, "context": "...BadBrand..."}],
+        "perf_result": None, "gsc_result": None,
+    }
+    conn.execute(
+        "INSERT INTO audit_runs (domain, run_timestamp, performance_score, seo_score, "
+        "ai_readiness_score, broken_link_count, result_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("flagged.com", "2026-08-09T00:00:00", None, 60.0, 40.0, 1, json.dumps(result)),
+    )
+    conn.commit()
+    conn.close()
+    return db_path
+
+
+def test_list_all_issues_flattens_broken_links_policy_and_js_shell(seeded_db_with_issues):
+    sites_config = [{"domain": "flagged.com", "display_name": "Flagged Co"}]
+
+    issues = list_all_issues(seeded_db_with_issues, sites_config)
+
+    types = {i["type"] for i in issues}
+    assert types == {"broken_link", "policy_violation", "js_shell"}
+    broken = next(i for i in issues if i["type"] == "broken_link")
+    assert broken["domain"] == "flagged.com"
+    assert "dead" in broken["detail"]
+    policy = next(i for i in issues if i["type"] == "policy_violation")
+    assert policy["severity"] == "critical"
+    js_shell = next(i for i in issues if i["type"] == "js_shell")
+    assert "5.0%" in js_shell["detail"]
+
+
+def test_list_all_issues_skips_unaudited_sites(tmp_path):
+    db_path = str(tmp_path / "empty.db")
+    conn = sqlite3.connect(db_path)
+    conn.execute(SCHEMA)
+    conn.commit()
+    conn.close()
+
+    issues = list_all_issues(db_path, [{"domain": "never-run.com", "display_name": "Never Run"}])
+
+    assert issues == []

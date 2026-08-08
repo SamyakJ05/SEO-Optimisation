@@ -70,3 +70,46 @@ def get_site_detail(db_path: str, domain: str, history_limit: int = 50) -> dict 
         }
     finally:
         conn.close()
+
+
+def list_all_issues(db_path: str, sites_config: list[dict]) -> list[dict]:
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    issues = []
+    try:
+        for site in sites_config:
+            domain = site["domain"]
+            row = conn.execute(
+                """SELECT result_json FROM audit_runs
+                   WHERE domain = ? ORDER BY run_timestamp DESC LIMIT 1""",
+                (domain,),
+            ).fetchone()
+            if row is None:
+                continue
+            parsed = json.loads(row["result_json"])
+            for link in parsed.get("broken_links", []):
+                issues.append({
+                    "domain": domain,
+                    "type": "broken_link",
+                    "severity": "important",
+                    "detail": f"{link.get('url')} ({link.get('status') or link.get('error')})",
+                })
+            for match in parsed.get("policy_matches", []):
+                issues.append({
+                    "domain": domain,
+                    "type": "policy_violation",
+                    "severity": "critical",
+                    "detail": f'banned term "{match.get("term")}": {match.get("context")}',
+                })
+            js_shell = parsed.get("ai_result", {}).get("js_shell", {})
+            if js_shell.get("is_js_shell"):
+                ratio = js_shell.get("ratio", 0)
+                issues.append({
+                    "domain": domain,
+                    "type": "js_shell",
+                    "severity": "important",
+                    "detail": f"page is a JS shell (raw/rendered ratio {ratio * 100:.1f}%)",
+                })
+        return issues
+    finally:
+        conn.close()
