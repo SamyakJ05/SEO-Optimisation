@@ -5,7 +5,7 @@ Status: Approved for implementation
 
 ## Purpose
 
-Repeatable, self-hosted SEO/site-health audit tool for 8 owned domains, replacing manual
+Repeatable, self-hosted SEO/site-health audit tool for 9 owned domains, replacing manual
 audits with a scriptable pipeline that produces real numbers (not estimates) and stores
 history for trend tracking. Runs entirely on free tools/APIs. A future Flow B (separate
 pass, not in this spec) adds paid competitive-intelligence data behind a `--paid` flag.
@@ -93,8 +93,8 @@ needs them.
 
 Live run limited to `intellifunnellabs.com` only (crawler → seo_checks → ai_readiness →
 policy_checks). PSI and GSC are skipped (no credentials configured yet this session) and
-render as N/A in the dashboard. The other 7 sites exist in `sites.yaml` but are not crawled
-in this smoke test — full 8-site run happens once credentials are wired up separately.
+render as N/A in the dashboard. The other 8 sites exist in `sites.yaml` but are not crawled
+in this smoke test — full 9-site run happens once credentials are wired up separately.
 
 ## Out of scope (this spec)
 
