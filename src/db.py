@@ -17,9 +17,10 @@ CREATE TABLE IF NOT EXISTS audit_runs (
 
 
 def init_db(db_path: str) -> None:
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=10)
     try:
         conn.execute(SCHEMA)
+        conn.execute("PRAGMA journal_mode=WAL")
         conn.commit()
     finally:
         conn.close()
@@ -35,7 +36,7 @@ def insert_run(
     broken_link_count: int,
     result_json: str,
 ) -> int:
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=10)
     try:
         cur = conn.execute(
             """INSERT INTO audit_runs
@@ -50,7 +51,7 @@ def insert_run(
 
 
 def get_history(db_path: str, domain: str, limit: int = 12) -> list[dict]:
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=10)
     conn.row_factory = sqlite3.Row
     try:
         rows = conn.execute(

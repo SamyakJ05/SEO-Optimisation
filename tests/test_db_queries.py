@@ -124,3 +124,20 @@ def test_list_all_issues_skips_unaudited_sites(tmp_path):
     issues = list_all_issues(db_path, [{"domain": "never-run.com", "display_name": "Never Run"}])
 
     assert issues == []
+
+
+def test_list_sites_with_latest_scores_uses_connect_timeout(seeded_db, monkeypatch):
+    import web.backend.db_queries as db_queries_module
+
+    real_connect = db_queries_module.sqlite3.connect
+    calls = []
+
+    def spy_connect(*args, **kwargs):
+        calls.append(kwargs)
+        return real_connect(*args, **kwargs)
+
+    monkeypatch.setattr(db_queries_module.sqlite3, "connect", spy_connect)
+
+    list_sites_with_latest_scores(seeded_db, [{"domain": "audited.com", "display_name": "Audited Co"}])
+
+    assert calls[0].get("timeout") == 10

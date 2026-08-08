@@ -1,0 +1,30 @@
+import sqlite3
+
+from src.db import init_db
+
+
+def test_init_db_enables_wal_mode(tmp_path):
+    db_path = str(tmp_path / "test.db")
+    init_db(db_path)
+    conn = sqlite3.connect(db_path)
+    mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+    conn.close()
+    assert mode.lower() == "wal"
+
+
+def test_init_db_uses_connect_timeout(tmp_path, monkeypatch):
+    import src.db as db_module
+
+    real_connect = db_module.sqlite3.connect
+    calls = []
+
+    def spy_connect(*args, **kwargs):
+        calls.append(kwargs)
+        return real_connect(*args, **kwargs)
+
+    monkeypatch.setattr(db_module.sqlite3, "connect", spy_connect)
+    db_path = str(tmp_path / "test2.db")
+
+    init_db(db_path)
+
+    assert calls[0].get("timeout") == 10

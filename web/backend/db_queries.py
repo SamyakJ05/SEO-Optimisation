@@ -4,7 +4,7 @@ import sqlite3
 
 
 def list_sites_with_latest_scores(db_path: str, sites_config: list[dict]) -> list[dict]:
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=10)
     conn.row_factory = sqlite3.Row
     try:
         results = []
@@ -45,7 +45,7 @@ def list_sites_with_latest_scores(db_path: str, sites_config: list[dict]) -> lis
 
 
 def get_site_detail(db_path: str, domain: str, history_limit: int = 50) -> dict | None:
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=10)
     conn.row_factory = sqlite3.Row
     try:
         latest = conn.execute(
@@ -73,7 +73,7 @@ def get_site_detail(db_path: str, domain: str, history_limit: int = 50) -> dict 
 
 
 def list_all_issues(db_path: str, sites_config: list[dict]) -> list[dict]:
-    conn = sqlite3.connect(db_path)
+    conn = sqlite3.connect(db_path, timeout=10)
     conn.row_factory = sqlite3.Row
     issues = []
     try:
