@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { listSites, SiteSummary } from '../api'
 import Badge from '../components/Badge'
 import RunAuditButton from '../components/RunAuditButton'
+import PageHeader from '../components/PageHeader'
+import Card from '../components/Card'
 
 type SortKey = keyof SiteSummary['scores'] | 'domain'
 
@@ -15,8 +17,8 @@ export default function Overview() {
     listSites().then(setSites).catch((e) => setError(e.message))
   }, [])
 
-  if (error) return <p className="error-banner">Failed to load sites: {error}</p>
-  if (sites === null) return <p>Loading…</p>
+  if (error) return <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">Failed to load sites: {error}</p>
+  if (sites === null) return <p className="text-sm text-slate-500">Loading…</p>
 
   const sorted = [...sites].sort((a, b) => {
     if (sortKey === 'domain') return a.domain.localeCompare(b.domain)
@@ -25,37 +27,45 @@ export default function Overview() {
     return bv - av
   })
 
+  const sortKeys: SortKey[] = ['domain', 'performance', 'seo', 'ai_readiness', 'ui_ux', 'policy']
+
   return (
     <div>
-      <div className="page-header">
-        <h1>Overview</h1>
-        <RunAuditButton />
-      </div>
-      <div className="sort-controls">
-        Sort by:{' '}
-        {(['domain', 'performance', 'seo', 'ai_readiness', 'ui_ux', 'policy'] as SortKey[]).map((key) => (
-          <button key={key} onClick={() => setSortKey(key)} className={sortKey === key ? 'active' : ''}>
+      <PageHeader title="Overview" action={<RunAuditButton />} />
+      <div className="mb-4 flex flex-wrap gap-2">
+        {sortKeys.map((key) => (
+          <button
+            key={key}
+            onClick={() => setSortKey(key)}
+            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+              sortKey === key
+                ? 'border-indigo-600 bg-indigo-600 text-white'
+                : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
             {key}
           </button>
         ))}
       </div>
-      <div className="scorecard-grid">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {sorted.map((site) => (
-          <Link to={`/sites/${encodeURIComponent(site.domain)}`} key={site.domain} className="scorecard">
-            <h2>{site.display_name}</h2>
-            <p className="domain">{site.domain}</p>
-            <div className="score-rows">
-              <div><span>Performance</span><Badge value={site.scores.performance} /></div>
-              <div><span>SEO</span><Badge value={site.scores.seo} /></div>
-              <div><span>AI Readiness</span><Badge value={site.scores.ai_readiness} /></div>
-              <div><span>UI/UX</span><Badge value={site.scores.ui_ux} /></div>
-              <div><span>Policy</span><Badge value={site.scores.policy} /></div>
-            </div>
-            {site.run_timestamp ? (
-              <p className="run-timestamp">Last run: {site.run_timestamp}</p>
-            ) : (
-              <p className="empty-state">No runs yet</p>
-            )}
+          <Link to={`/sites/${encodeURIComponent(site.domain)}`} key={site.domain} className="block">
+            <Card className="transition hover:border-indigo-300 hover:shadow-md">
+              <h2 className="text-base font-semibold text-slate-900">{site.display_name}</h2>
+              <p className="mb-3 text-sm text-slate-500">{site.domain}</p>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-sm"><span className="text-slate-600">Performance</span><Badge value={site.scores.performance} /></div>
+                <div className="flex items-center justify-between text-sm"><span className="text-slate-600">SEO</span><Badge value={site.scores.seo} /></div>
+                <div className="flex items-center justify-between text-sm"><span className="text-slate-600">AI Readiness</span><Badge value={site.scores.ai_readiness} /></div>
+                <div className="flex items-center justify-between text-sm"><span className="text-slate-600">UI/UX</span><Badge value={site.scores.ui_ux} /></div>
+                <div className="flex items-center justify-between text-sm"><span className="text-slate-600">Policy</span><Badge value={site.scores.policy} /></div>
+              </div>
+              {site.run_timestamp ? (
+                <p className="mt-3 text-xs text-slate-400">Last run: {site.run_timestamp}</p>
+              ) : (
+                <p className="mt-3 text-xs italic text-slate-400">No runs yet</p>
+              )}
+            </Card>
           </Link>
         ))}
       </div>

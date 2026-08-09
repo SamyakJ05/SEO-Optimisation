@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { startRun, streamRun } from '../api'
+import Button from './Button'
 
 export default function RunAuditButton() {
   const [status, setStatus] = useState<'idle' | 'running' | 'done' | 'error' | 'disconnected'>('idle')
@@ -32,16 +33,22 @@ export default function RunAuditButton() {
   }
 
   return (
-    <div className="run-audit">
-      <button onClick={handleClick} disabled={status === 'running'}>
+    <div>
+      <Button onClick={handleClick} disabled={status === 'running'}>
         {status === 'running' ? 'Running…' : 'Run Audit'}
-      </button>
-      {error && <p className="error-banner">{error}</p>}
-      {logLines.length > 0 && <pre className="run-log">{logLines.join('\n')}</pre>}
-      {status === 'done' && <p className="success-banner">Run complete.</p>}
-      {status === 'error' && !error && <p className="error-banner">Run failed — check the log above.</p>}
+      </Button>
+      {error && <p className="mt-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {logLines.length > 0 && (
+        <pre className="mt-2 max-h-52 overflow-y-auto rounded-lg bg-slate-900 p-3 text-xs text-emerald-300">
+          {logLines.join('\n')}
+        </pre>
+      )}
+      {status === 'done' && <p className="mt-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">Run complete.</p>}
+      {status === 'error' && !error && (
+        <p className="mt-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">Run failed — check the log above.</p>
+      )}
       {status === 'disconnected' && (
-        <p className="error-banner">
+        <p className="mt-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           Log stream disconnected — the run may still be in progress in the background; reload
           the page to check its status.
         </p>
