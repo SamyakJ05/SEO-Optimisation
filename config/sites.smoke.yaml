@@ -2,4 +2,5 @@ sites:
   - domain: intellifunnellabs.com
     display_name: IntelliFunnel Labs
     extra_paths: []
+    max_pages: 5
     banned_terms: []

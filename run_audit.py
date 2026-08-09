@@ -106,6 +106,7 @@ def main():
             ai_readiness_score=report["scores"]["ai_readiness"],
             broken_link_count=report["broken_link_count"],
             result_json=json.dumps(report["scores"] | {
+                "pages_crawled": report["pages_crawled"],
                 "seo_data": report["seo_data"],
                 "broken_links": report["broken_links"],
                 "ai_result": report["ai_result"],
