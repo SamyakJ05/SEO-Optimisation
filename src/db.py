@@ -15,11 +15,23 @@ CREATE TABLE IF NOT EXISTS audit_runs (
 );
 """
 
+SCHEDULES_SCHEMA = """
+CREATE TABLE IF NOT EXISTS site_schedules (
+    domain TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    frequency TEXT NOT NULL DEFAULT 'daily',
+    time_of_day TEXT NOT NULL DEFAULT '02:00',
+    day_of_week INTEGER,
+    last_scheduled_run_at TEXT
+);
+"""
+
 
 def init_db(db_path: str) -> None:
     conn = sqlite3.connect(db_path, timeout=10)
     try:
         conn.execute(SCHEMA)
+        conn.execute(SCHEDULES_SCHEMA)
         # Must run before any DML on this connection -- PRAGMA journal_mode
         # can't change mid-transaction, so it stays first if this function grows later.
         conn.execute("PRAGMA journal_mode=WAL")

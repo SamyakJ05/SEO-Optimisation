@@ -28,3 +28,12 @@ def test_init_db_uses_connect_timeout(tmp_path, monkeypatch):
     init_db(db_path)
 
     assert calls[0].get("timeout") == 10
+
+
+def test_init_db_creates_site_schedules_table(tmp_path):
+    db_path = str(tmp_path / "test3.db")
+    init_db(db_path)
+    conn = sqlite3.connect(db_path)
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    conn.close()
+    assert "site_schedules" in tables
