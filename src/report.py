@@ -83,16 +83,38 @@ def score_policy(banned_term_matches: list[dict], banned_terms_configured: list[
 def build_site_report(
     site_cfg: dict,
     crawl_result: dict,
-    seo_data: dict,
+    per_page_seo_data: list[dict],
+    per_page_js_shell: list[dict],
+    robots_result: dict,
+    sitemap_result: dict,
     broken_links: list[dict],
-    ai_result: dict,
     policy_matches: list[dict],
     perf_result: dict | None,
 ) -> dict:
     perf_score = score_performance(perf_result)
-    seo_score = score_seo(seo_data, broken_links)
-    ai_score = score_ai_readiness(ai_result["js_shell"], ai_result["robots"], ai_result["sitemap"])
-    ui_ux_score = score_ui_ux(seo_data)
+
+    broken_by_url = {link["url"]: link for link in broken_links}
+
+    seo_scores = []
+    ui_ux_scores = []
+    for seo_data in per_page_seo_data:
+        page_broken_links = [broken_by_url[u] for u in seo_data["internal_links"] if u in broken_by_url]
+        seo_scores.append(score_seo(seo_data, page_broken_links))
+        ui_ux_scores.append(score_ui_ux(seo_data))
+    seo_score = round(sum(seo_scores) / len(seo_scores), 1) if seo_scores else 0.0
+    ui_ux_score = round(sum(ui_ux_scores) / len(ui_ux_scores), 1) if ui_ux_scores else 0.0
+
+    is_js_shell = any(js["is_js_shell"] for js in per_page_js_shell)
+    avg_ratio = (
+        round(sum(js["ratio"] for js in per_page_js_shell) / len(per_page_js_shell), 3)
+        if per_page_js_shell else 0.0
+    )
+    # Key stays "ratio" (not "avg_ratio") -- templates/dashboard.html.j2 reads
+    # ai_result.js_shell.ratio directly; renaming would silently break it.
+    aggregated_js_shell = {"is_js_shell": is_js_shell, "ratio": avg_ratio, "pages_checked": len(per_page_js_shell)}
+    ai_score = score_ai_readiness(aggregated_js_shell, robots_result, sitemap_result)
+    ai_result = {"js_shell": aggregated_js_shell, "robots": robots_result, "sitemap": sitemap_result}
+
     policy_score = score_policy(policy_matches, site_cfg.get("banned_terms", []))
     broken_count = sum(1 for link in broken_links if link["broken"])
 
@@ -107,7 +129,8 @@ def build_site_report(
             "policy": policy_score,
         },
         "broken_link_count": broken_count,
-        "seo_data": seo_data,
+        "pages_crawled": len(per_page_seo_data),
+        "seo_data": per_page_seo_data[0] if per_page_seo_data else {},
         "broken_links": [link for link in broken_links if link["broken"]],
         "ai_result": ai_result,
         "policy_matches": policy_matches,
