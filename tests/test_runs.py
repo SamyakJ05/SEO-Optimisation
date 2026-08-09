@@ -117,3 +117,33 @@ def test_start_run_cleans_up_reservation_when_popen_fails(monkeypatch):
         runs.start_run()
 
     assert runs._jobs == {}
+
+
+def test_start_run_includes_domain_flag_when_provided(monkeypatch):
+    mock_process = MagicMock()
+    mock_process.stdout = iter([])
+    mock_process.returncode = 0
+    mock_popen = MagicMock(return_value=mock_process)
+    monkeypatch.setattr(runs.subprocess, "Popen", mock_popen)
+    mock_thread = MagicMock()
+    monkeypatch.setattr(runs.threading, "Thread", MagicMock(return_value=mock_thread))
+
+    runs.start_run(sites_path="config/sites.yaml", out_dir="reports", cwd="/repo", domain="example.com")
+
+    args, kwargs = mock_popen.call_args
+    assert args[0] == [sys.executable, "run_audit.py", "--sites", "config/sites.yaml", "--out", "reports", "--domain", "example.com"]
+
+
+def test_start_run_omits_domain_flag_when_not_provided(monkeypatch):
+    mock_process = MagicMock()
+    mock_process.stdout = iter([])
+    mock_process.returncode = 0
+    mock_popen = MagicMock(return_value=mock_process)
+    monkeypatch.setattr(runs.subprocess, "Popen", mock_popen)
+    mock_thread = MagicMock()
+    monkeypatch.setattr(runs.threading, "Thread", MagicMock(return_value=mock_thread))
+
+    runs.start_run(sites_path="config/sites.yaml", out_dir="reports", cwd="/repo")
+
+    args, kwargs = mock_popen.call_args
+    assert args[0] == [sys.executable, "run_audit.py", "--sites", "config/sites.yaml", "--out", "reports"]
