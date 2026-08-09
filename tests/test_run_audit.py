@@ -1,7 +1,7 @@
 import json
 from unittest.mock import patch
 
-from run_audit import audit_one_site, build_result_json
+from run_audit import audit_one_site, build_result_json, filter_sites_by_domain
 
 
 def test_build_result_json_includes_pages_crawled():
@@ -59,3 +59,18 @@ def test_audit_one_site_multi_page_orchestration():
     result_json = build_result_json(report)
     parsed = json.loads(result_json)
     assert parsed["pages_crawled"] == 2
+
+
+def test_filter_sites_by_domain_no_filter_returns_all():
+    sites = [{"domain": "a.com"}, {"domain": "b.com"}]
+    assert filter_sites_by_domain(sites, None) == sites
+
+
+def test_filter_sites_by_domain_matches_one():
+    sites = [{"domain": "a.com"}, {"domain": "b.com"}]
+    assert filter_sites_by_domain(sites, "b.com") == [{"domain": "b.com"}]
+
+
+def test_filter_sites_by_domain_no_match_returns_none():
+    sites = [{"domain": "a.com"}]
+    assert filter_sites_by_domain(sites, "nonexistent.com") is None

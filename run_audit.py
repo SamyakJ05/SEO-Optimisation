@@ -5,6 +5,7 @@ import datetime
 import json
 import logging
 import os
+import sys
 
 import yaml
 from bs4 import BeautifulSoup
@@ -87,14 +88,29 @@ def build_result_json(report: dict) -> str:
     })
 
 
+def filter_sites_by_domain(sites: list[dict], domain: str | None) -> list[dict] | None:
+    """Returns the filtered site list, or None if --domain was given but didn't match anything."""
+    if not domain:
+        return sites
+    matching = [s for s in sites if s["domain"] == domain]
+    return matching if matching else None
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run SEO/site-health audit across configured sites.")
     parser.add_argument("--sites", required=True, help="Path to sites YAML config")
     parser.add_argument("--out", default="reports", help="Output directory for dashboard.html")
+    parser.add_argument("--domain", default=None, help="Audit only this one domain from the config, instead of every configured site")
     args = parser.parse_args()
 
     with open(args.sites) as f:
         config = yaml.safe_load(f)
+
+    filtered_sites = filter_sites_by_domain(config["sites"], args.domain)
+    if filtered_sites is None:
+        logger.error("--domain %s not found in %s", args.domain, args.sites)
+        sys.exit(1)
+    config["sites"] = filtered_sites
 
     os.makedirs(args.out, exist_ok=True)
     db_path = "audit_history.db"
