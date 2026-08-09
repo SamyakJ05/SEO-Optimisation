@@ -81,18 +81,37 @@ def fetch_text_url(url: str, timeout: int = 15) -> str | None:
 def crawl_site(site_cfg: dict) -> dict:
     domain = site_cfg["domain"]
     base_url = f"https://{domain}"
-    paths = ["/"] + list(site_cfg.get("extra_paths", []))
+    max_pages = site_cfg.get("max_pages", 20)
 
+    seed_paths = ["/"] + list(site_cfg.get("extra_paths", []))
+    seed_urls = [
+        base_url if path == "/" else f"{base_url.rstrip('/')}/{path.lstrip('/')}"
+        for path in seed_paths
+    ]
+
+    queue: list[str] = list(seed_urls)
+    visited: set[str] = set()
     pages = []
-    for path in paths:
-        url = base_url if path == "/" else f"{base_url.rstrip('/')}/{path.lstrip('/')}"
+
+    while queue and len(visited) < max_pages:
+        url = queue.pop(0)
+        normalized, _ = urldefrag(url)
+        if normalized in visited:
+            continue
+        visited.add(normalized)
+
         try:
-            raw = fetch_raw_html(url)
-            rendered = fetch_rendered_html(url)
-            pages.append({"path": path, "raw": raw, "rendered": rendered})
+            raw = fetch_raw_html(normalized)
+            rendered = fetch_rendered_html(normalized)
+            pages.append({"path": normalized, "raw": raw, "rendered": rendered})
+            if rendered["html"]:
+                discovered = _extract_same_domain_links(rendered["html"], normalized)
+                for link in discovered:
+                    if link not in visited and link not in queue:
+                        queue.append(link)
         except Exception as exc:
-            logger.warning("Page crawl failed for %s%s: %s", domain, path, exc)
-            pages.append({"path": path, "raw": {"text": "", "status": None, "error": str(exc)},
+            logger.warning("Page crawl failed for %s: %s", normalized, exc)
+            pages.append({"path": normalized, "raw": {"text": "", "status": None, "error": str(exc)},
                           "rendered": {"text": "", "html": "", "error": str(exc)}})
 
     robots_txt = fetch_text_url(f"{base_url}/robots.txt")
