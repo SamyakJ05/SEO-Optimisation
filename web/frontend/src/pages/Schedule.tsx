@@ -35,7 +35,7 @@ export default function SchedulePage() {
     }
   }
 
-  const inputClass = 'rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-700'
+  const inputClass = 'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700'
 
   return (
     <div>
@@ -44,7 +44,7 @@ export default function SchedulePage() {
         Runs only while this server is running — no external cron needed, but a closed app
         or sleeping machine means a scheduled run is simply skipped, not caught up.
       </p>
-      <div className="overflow-hidden rounded-lg border border-slate-200">
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
             <tr>
@@ -66,7 +66,7 @@ export default function SchedulePage() {
                     type="checkbox"
                     checked={s.enabled}
                     onChange={(e) => handleChange(s.domain, { enabled: e.target.checked })}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
                   />
                 </td>
                 <td className="px-3 py-2">
