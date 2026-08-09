@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listSites, SiteSummary } from '../api'
-import ScoreBadge from '../components/ScoreBadge'
+import Badge from '../components/Badge'
 import RunAuditButton from '../components/RunAuditButton'
 
 type SortKey = keyof SiteSummary['scores'] | 'domain'
@@ -45,11 +45,11 @@ export default function Overview() {
             <h2>{site.display_name}</h2>
             <p className="domain">{site.domain}</p>
             <div className="score-rows">
-              <div><span>Performance</span><ScoreBadge value={site.scores.performance} /></div>
-              <div><span>SEO</span><ScoreBadge value={site.scores.seo} /></div>
-              <div><span>AI Readiness</span><ScoreBadge value={site.scores.ai_readiness} /></div>
-              <div><span>UI/UX</span><ScoreBadge value={site.scores.ui_ux} /></div>
-              <div><span>Policy</span><ScoreBadge value={site.scores.policy} /></div>
+              <div><span>Performance</span><Badge value={site.scores.performance} /></div>
+              <div><span>SEO</span><Badge value={site.scores.seo} /></div>
+              <div><span>AI Readiness</span><Badge value={site.scores.ai_readiness} /></div>
+              <div><span>UI/UX</span><Badge value={site.scores.ui_ux} /></div>
+              <div><span>Policy</span><Badge value={site.scores.policy} /></div>
             </div>
             {site.run_timestamp ? (
               <p className="run-timestamp">Last run: {site.run_timestamp}</p>

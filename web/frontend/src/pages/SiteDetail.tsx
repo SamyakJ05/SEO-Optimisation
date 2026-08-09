@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { getSiteDetail, SiteDetail as SiteDetailType } from '../api'
-import ScoreBadge from '../components/ScoreBadge'
+import Badge from '../components/Badge'
 import TrendChart from '../components/TrendChart'
 
 export default function SiteDetail() {
@@ -27,11 +27,11 @@ export default function SiteDetail() {
       <p className="run-timestamp">Last run: {detail.run_timestamp}</p>
 
       <div className="score-rows">
-        <div><span>Performance</span><ScoreBadge value={report.performance} /></div>
-        <div><span>SEO</span><ScoreBadge value={report.seo} /></div>
-        <div><span>AI Readiness</span><ScoreBadge value={report.ai_readiness} /></div>
-        <div><span>UI/UX</span><ScoreBadge value={report.ui_ux} /></div>
-        <div><span>Policy</span><ScoreBadge value={report.policy} /></div>
+        <div><span>Performance</span><Badge value={report.performance} /></div>
+        <div><span>SEO</span><Badge value={report.seo} /></div>
+        <div><span>AI Readiness</span><Badge value={report.ai_readiness} /></div>
+        <div><span>UI/UX</span><Badge value={report.ui_ux} /></div>
+        <div><span>Policy</span><Badge value={report.policy} /></div>
       </div>
 
       <h2>Score Trend</h2>
