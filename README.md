@@ -137,3 +137,37 @@ Schedule page (`/schedule`) — no external cron/Task Scheduler setup needed.
 - Prefer real OS-level scheduling (cron, launchd, Task Scheduler) if you need runs to fire
   even when the web app isn't open — this feature is a convenience for when you're already
   running the dashboard, not a replacement for a dedicated scheduler.
+
+## Competitive data (Flow B, optional)
+
+Paid competitive data via [DataForSEO](https://dataforseo.com/): rank tracking, keyword
+gap analysis, and backlinks. Disabled by default — the app runs identically without it
+until you configure an account.
+
+**To enable**, set three environment variables before starting the backend:
+
+```bash
+export DATAFORSEO_ENABLED=true
+export DATAFORSEO_LOGIN=your-dataforseo-login
+export DATAFORSEO_PASSWORD=your-dataforseo-password
+```
+
+Then, per site in `config/sites.yaml`, optionally add the keywords to track and
+competitors to compare against:
+
+```yaml
+sites:
+  - domain: example.com
+    display_name: Example
+    extra_paths: []
+    max_pages: 5
+    banned_terms: []
+    target_keywords: ["widget shop", "buy widgets online"]
+    competitors: ["competitor-a.com", "competitor-b.com"]
+```
+
+A "Competitive" tab appears in the sidebar once the three environment variables are set.
+Each run is manually triggered from that page and shows an estimated cost before you
+confirm — this integration never runs automatically (no scheduler support, by design,
+since it costs money per call). Cost estimates are approximate; DataForSEO's actual
+per-call pricing depends on your account tier.
