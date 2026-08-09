@@ -26,29 +26,48 @@ def audit_one_site(site_cfg: dict) -> dict | None:
     domain = site_cfg["domain"]
     try:
         crawl_result = crawl_site(site_cfg)
-        homepage = crawl_result["pages"][0]
 
-        if homepage["rendered"]["error"] or homepage["raw"]["error"]:
-            logger.error("Crawl failed for %s: raw_error=%s rendered_error=%s",
-                         domain, homepage["raw"]["error"], homepage["rendered"]["error"])
+        successful_pages = [
+            page for page in crawl_result["pages"]
+            if not page["rendered"]["error"] and not page["raw"]["error"]
+        ]
+        if not successful_pages:
+            logger.error("Crawl failed for %s: no pages fetched successfully", domain)
             return None
 
-        seo_data = extract_seo_data(homepage["rendered"]["html"], base_url=f"https://{domain}")
-        broken_links = check_broken_links(list(dict.fromkeys(seo_data["internal_links"])))
+        per_page_seo_data = []
+        per_page_js_shell = []
+        all_internal_links = []
+        all_policy_matches = []
 
-        raw_soup = BeautifulSoup(homepage["raw"]["text"], "lxml")
-        raw_text = raw_soup.get_text(separator=" ", strip=True)
-        js_shell = analyze_js_shell(raw_text, homepage["rendered"]["text"])
+        for page in successful_pages:
+            page_url = page["path"]
+
+            seo_data = extract_seo_data(page["rendered"]["html"], base_url=page_url)
+            per_page_seo_data.append(seo_data)
+            all_internal_links.extend(seo_data["internal_links"])
+
+            raw_soup = BeautifulSoup(page["raw"]["text"], "lxml")
+            raw_text = raw_soup.get_text(separator=" ", strip=True)
+            per_page_js_shell.append(analyze_js_shell(raw_text, page["rendered"]["text"]))
+
+            matches = check_banned_terms(page["rendered"]["text"], site_cfg.get("banned_terms", []))
+            for match in matches:
+                match["page"] = page_url
+            all_policy_matches.extend(matches)
+
+        broken_links = check_broken_links(list(dict.fromkeys(all_internal_links)))
+
         robots_result = parse_robots_for_ai_crawlers(crawl_result["robots_txt"] or "")
         sitemap_result = validate_sitemap(crawl_result["sitemap_xml"] or "<urlset></urlset>")
-        ai_result = {"js_shell": js_shell, "robots": robots_result, "sitemap": sitemap_result}
-
-        policy_matches = check_banned_terms(homepage["rendered"]["text"], site_cfg.get("banned_terms", []))
 
         perf_result = run_performance_checks(f"https://{domain}", os.environ.get("PAGESPEED_API_KEY"))
         gsc_result = run_search_console_checks(domain)
 
-        report = build_site_report(site_cfg, crawl_result, seo_data, broken_links, ai_result, policy_matches, perf_result)
+        report = build_site_report(
+            site_cfg, crawl_result, per_page_seo_data, per_page_js_shell,
+            robots_result, sitemap_result, broken_links, all_policy_matches, perf_result,
+        )
         report["gsc_result"] = gsc_result
         return report
     except Exception as exc:
