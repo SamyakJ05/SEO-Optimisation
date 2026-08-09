@@ -76,7 +76,8 @@ def fetch_rank_tracking(domain: str, keywords: list[str], login: str, password: 
         items = result[0].get("items") or []
         position = None
         for item in items:
-            if item.get("type") == "organic" and domain in (item.get("domain") or ""):
+            result_domain = item.get("domain") or ""
+            if item.get("type") == "organic" and (result_domain == domain or result_domain.endswith("." + domain)):
                 position = item.get("rank_absolute")
                 break
         results.append({"keyword": keyword, "position": position})

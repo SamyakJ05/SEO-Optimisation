@@ -300,3 +300,51 @@ def test_flow_b_run_persists_and_returns_results(temp_env, monkeypatch):
     history = client.get("/api/flow-b/history/example.com").json()
     assert history["rank_tracking"] == [{"keyword": "widgets", "position": 2}]
     assert history["backlinks"]["referring_domains"] == 5
+
+
+def test_flow_b_estimate_handles_explicit_null_keywords_in_yaml(temp_env, monkeypatch, tmp_path):
+    monkeypatch.setenv("DATAFORSEO_ENABLED", "true")
+    monkeypatch.setenv("DATAFORSEO_LOGIN", "user")
+    monkeypatch.setenv("DATAFORSEO_PASSWORD", "pass")
+
+    sites_path = tmp_path / "sites_null.yaml"
+    sites_path.write_text(
+        "sites:\n"
+        "  - domain: example.com\n"
+        "    display_name: Example\n"
+        "    extra_paths: []\n"
+        "    banned_terms: []\n"
+        "    target_keywords:\n"
+        "    competitors:\n"
+    )
+    monkeypatch.setattr(main_module, "SITES_CONFIG_PATH", str(sites_path))
+
+    resp = client.get("/api/flow-b/estimate/example.com")
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["keyword_count"] == 0
+    assert data["competitor_count"] == 0
+
+
+def test_flow_b_run_handles_explicit_null_keywords_in_yaml(temp_env, monkeypatch, tmp_path):
+    monkeypatch.setenv("DATAFORSEO_ENABLED", "true")
+    monkeypatch.setenv("DATAFORSEO_LOGIN", "user")
+    monkeypatch.setenv("DATAFORSEO_PASSWORD", "pass")
+
+    sites_path = tmp_path / "sites_null2.yaml"
+    sites_path.write_text(
+        "sites:\n"
+        "  - domain: example.com\n"
+        "    display_name: Example\n"
+        "    extra_paths: []\n"
+        "    banned_terms: []\n"
+        "    target_keywords:\n"
+        "    competitors:\n"
+    )
+    monkeypatch.setattr(main_module, "SITES_CONFIG_PATH", str(sites_path))
+    monkeypatch.setattr(main_module.dataforseo, "fetch_backlinks_summary", lambda *a, **k: {"referring_domains": 1, "total_backlinks": 2})
+
+    resp = client.post("/api/flow-b/run/example.com", json={"confirm": True})
+
+    assert resp.status_code == 200

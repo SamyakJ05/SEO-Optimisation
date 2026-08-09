@@ -126,8 +126,8 @@ def api_flow_b_estimate(domain: str):
     site = _find_configured_site(domain)
     if site is None:
         raise HTTPException(status_code=404, detail="Unknown domain")
-    target_keywords = site.get("target_keywords", [])
-    competitors = site.get("competitors", [])
+    target_keywords = site.get("target_keywords") or []
+    competitors = site.get("competitors") or []
     return {
         "estimated_cost_usd": dataforseo.estimate_flow_b_cost(target_keywords, competitors),
         "keyword_count": len(target_keywords),
@@ -148,11 +148,11 @@ def api_flow_b_run(domain: str, body: FlowBRunRequest):
     login, password = flowb_config.get_credentials()
     checked_at = datetime.datetime.now().isoformat(timespec="seconds")
 
-    rank_tracking = dataforseo.fetch_rank_tracking(domain, site.get("target_keywords", []), login, password)
+    rank_tracking = dataforseo.fetch_rank_tracking(domain, site.get("target_keywords") or [], login, password)
     if rank_tracking:
         flowb_queries.persist_rank_tracking(DB_PATH, domain, rank_tracking, checked_at)
 
-    keyword_gap = dataforseo.fetch_keyword_gap(domain, site.get("competitors", []), login, password)
+    keyword_gap = dataforseo.fetch_keyword_gap(domain, site.get("competitors") or [], login, password)
     if keyword_gap:
         flowb_queries.persist_keyword_gap(DB_PATH, domain, keyword_gap, checked_at)
 

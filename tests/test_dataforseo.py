@@ -128,5 +128,26 @@ def test_estimate_flow_b_cost_combines_keyword_and_competitor_counts():
     assert cost == pytest.approx(3 * 0.006 + 1 * 0.02 + 0.02)
 
 
+def test_fetch_rank_tracking_does_not_false_positive_on_substring_domain():
+    serp_response = _mock_response({"tasks": [{"result": [{"items": [
+        {"type": "organic", "domain": "notexample.com", "rank_absolute": 1},
+        {"type": "organic", "domain": "example.com", "rank_absolute": 9},
+    ]}]}]})
+    with patch("src.dataforseo.requests.post", return_value=serp_response):
+        result = fetch_rank_tracking("example.com", ["widgets"], "user", "pass")
+
+    assert result == [{"keyword": "widgets", "position": 9}]
+
+
+def test_fetch_rank_tracking_matches_subdomain_of_tracked_domain():
+    serp_response = _mock_response({"tasks": [{"result": [{"items": [
+        {"type": "organic", "domain": "shop.example.com", "rank_absolute": 3},
+    ]}]}]})
+    with patch("src.dataforseo.requests.post", return_value=serp_response):
+        result = fetch_rank_tracking("example.com", ["widgets"], "user", "pass")
+
+    assert result == [{"keyword": "widgets", "position": 3}]
+
+
 def test_estimate_flow_b_cost_zero_keywords_and_competitors_is_just_backlinks_cost():
     assert estimate_flow_b_cost([], []) == pytest.approx(0.02)
