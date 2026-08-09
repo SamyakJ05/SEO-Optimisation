@@ -8,6 +8,9 @@ import {
   runFlowB,
   SiteSummary,
 } from '../api'
+import Button from '../components/Button'
+import Card from '../components/Card'
+import PageHeader from '../components/PageHeader'
 
 export default function CompetitivePage() {
   const [enabled, setEnabled] = useState<boolean | null>(null)
@@ -32,13 +35,13 @@ export default function CompetitivePage() {
     })
   }, [enabled])
 
-  if (enabled === null) return <p>Loading…</p>
+  if (enabled === null) return <p className="text-sm text-slate-500">Loading…</p>
 
   if (!enabled) {
     return (
       <div>
-        <h1>Competitive Data</h1>
-        <p className="empty-state">
+        <PageHeader title="Competitive Data" />
+        <p className="-mt-3 text-sm italic text-slate-400">
           Flow B is not configured. Set DATAFORSEO_ENABLED=true and DATAFORSEO_LOGIN /
           DATAFORSEO_PASSWORD in the backend environment, then reload this page.
         </p>
@@ -70,51 +73,70 @@ export default function CompetitivePage() {
 
   return (
     <div>
-      <h1>Competitive Data</h1>
-      {error && <p className="error-banner">{error}</p>}
-      {sites.map((site) => {
-        const snapshot = snapshots[site.domain]
-        return (
-          <div key={site.domain} className="competitive-site-block">
-            <h2>{site.display_name}</h2>
-            <button onClick={() => handleRun(site.domain)} disabled={runningDomain === site.domain}>
-              {runningDomain === site.domain ? 'Running…' : 'Run Competitive Data'}
-            </button>
+      <PageHeader title="Competitive Data" />
+      {error && <p className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      <div className="space-y-6">
+        {sites.map((site) => {
+          const snapshot = snapshots[site.domain]
+          return (
+            <Card key={site.domain}>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-slate-900">{site.display_name}</h2>
+                <Button onClick={() => handleRun(site.domain)} disabled={runningDomain === site.domain}>
+                  {runningDomain === site.domain ? 'Running…' : 'Run Competitive Data'}
+                </Button>
+              </div>
 
-            <h3>Rank tracking</h3>
-            {snapshot?.rank_tracking ? (
-              <table>
-                <thead><tr><th>Keyword</th><th>Position</th></tr></thead>
-                <tbody>
-                  {snapshot.rank_tracking.map((r) => (
-                    <tr key={r.keyword}><td>{r.keyword}</td><td>{r.position ?? 'Not found'}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : <p className="empty-state">No data yet.</p>}
+              <h3 className="mb-2 text-sm font-semibold text-slate-700">Rank tracking</h3>
+              {snapshot?.rank_tracking?.length ? (
+                <div className="mb-4 overflow-hidden rounded-lg border border-slate-200">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
+                      <tr><th className="px-3 py-2 text-left">Keyword</th><th className="px-3 py-2 text-left">Position</th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {snapshot.rank_tracking.map((r) => (
+                        <tr key={r.keyword} className="hover:bg-slate-50">
+                          <td className="px-3 py-2">{r.keyword}</td>
+                          <td className="px-3 py-2">{r.position ?? 'Not found'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className="mb-4 text-sm italic text-slate-400">No data yet.</p>}
 
-            <h3>Keyword gap</h3>
-            {snapshot?.keyword_gap ? (
-              <table>
-                <thead><tr><th>Competitor</th><th>Keyword</th><th>Their position</th></tr></thead>
-                <tbody>
-                  {snapshot.keyword_gap.map((g, i) => (
-                    <tr key={i}><td>{g.competitor_domain}</td><td>{g.keyword}</td><td>{g.competitor_position}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : <p className="empty-state">No data yet.</p>}
+              <h3 className="mb-2 text-sm font-semibold text-slate-700">Keyword gap</h3>
+              {snapshot?.keyword_gap?.length ? (
+                <div className="mb-4 overflow-hidden rounded-lg border border-slate-200">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
+                      <tr><th className="px-3 py-2 text-left">Competitor</th><th className="px-3 py-2 text-left">Keyword</th><th className="px-3 py-2 text-left">Their position</th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {snapshot.keyword_gap.map((g, i) => (
+                        <tr key={i} className="hover:bg-slate-50">
+                          <td className="px-3 py-2">{g.competitor_domain}</td>
+                          <td className="px-3 py-2">{g.keyword}</td>
+                          <td className="px-3 py-2">{g.competitor_position}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className="mb-4 text-sm italic text-slate-400">No data yet.</p>}
 
-            <h3>Backlinks</h3>
-            {snapshot?.backlinks ? (
-              <p>
-                {snapshot.backlinks.referring_domains ?? '—'} referring domains,{' '}
-                {snapshot.backlinks.total_backlinks ?? '—'} total backlinks
-              </p>
-            ) : <p className="empty-state">No data yet.</p>}
-          </div>
-        )
-      })}
+              <h3 className="mb-2 text-sm font-semibold text-slate-700">Backlinks</h3>
+              {snapshot?.backlinks ? (
+                <p className="text-sm text-slate-700">
+                  {snapshot.backlinks.referring_domains ?? '—'} referring domains,{' '}
+                  {snapshot.backlinks.total_backlinks ?? '—'} total backlinks
+                </p>
+              ) : <p className="text-sm italic text-slate-400">No data yet.</p>}
+            </Card>
+          )
+        })}
+      </div>
     </div>
   )
 }
