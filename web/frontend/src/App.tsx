@@ -8,6 +8,11 @@ import SchedulePage from './pages/Schedule'
 import CompetitivePage from './pages/Competitive'
 import { getFlowBStatus } from './api'
 
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-lg px-3 py-2 text-sm font-medium transition ${
+    isActive ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+  }`
+
 export default function App() {
   const [flowBEnabled, setFlowBEnabled] = useState(false)
 
@@ -17,16 +22,16 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="app-layout">
-        <nav className="sidebar">
-          <h1 className="logo">SEO Audit</h1>
-          <NavLink to="/" end>Overview</NavLink>
-          <NavLink to="/audit">Site Audit</NavLink>
-          <NavLink to="/trends">Trends</NavLink>
-          <NavLink to="/schedule">Schedule</NavLink>
-          {flowBEnabled && <NavLink to="/competitive">Competitive</NavLink>}
+      <div className="flex min-h-screen bg-slate-50">
+        <nav className="flex w-56 flex-col gap-1 bg-slate-900 p-4">
+          <h1 className="mb-6 px-3 text-lg font-semibold text-white">SEO Audit</h1>
+          <NavLink to="/" end className={navLinkClass}>Overview</NavLink>
+          <NavLink to="/audit" className={navLinkClass}>Site Audit</NavLink>
+          <NavLink to="/trends" className={navLinkClass}>Trends</NavLink>
+          <NavLink to="/schedule" className={navLinkClass}>Schedule</NavLink>
+          {flowBEnabled && <NavLink to="/competitive" className={navLinkClass}>Competitive</NavLink>}
         </nav>
-        <main className="content">
+        <main className="flex-1 overflow-x-auto p-8">
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/sites/:domain" element={<SiteDetail />} />
