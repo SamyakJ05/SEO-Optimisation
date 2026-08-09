@@ -1,6 +1,8 @@
 import json
+import sys
 from unittest.mock import patch
 
+import run_audit
 from run_audit import audit_one_site, build_result_json, filter_sites_by_domain
 
 
@@ -74,3 +76,41 @@ def test_filter_sites_by_domain_matches_one():
 def test_filter_sites_by_domain_no_match_returns_none():
     sites = [{"domain": "a.com"}]
     assert filter_sites_by_domain(sites, "nonexistent.com") is None
+
+
+def test_main_skips_dashboard_rendering_when_domain_filter_used(tmp_path, monkeypatch):
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text(
+        "sites:\n"
+        "  - domain: a.com\n    display_name: A\n    extra_paths: []\n    banned_terms: []\n"
+        "  - domain: b.com\n    display_name: B\n    extra_paths: []\n    banned_terms: []\n"
+    )
+    out_dir = tmp_path / "out"
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["run_audit.py", "--sites", str(sites_yaml), "--out", str(out_dir), "--domain", "a.com"])
+    monkeypatch.setattr(run_audit, "audit_one_site", lambda site_cfg: None)
+    render_calls = []
+    monkeypatch.setattr(run_audit, "render_dashboard", lambda *a, **k: render_calls.append(a))
+
+    run_audit.main()
+
+    assert render_calls == []
+
+
+def test_main_renders_dashboard_when_no_domain_filter(tmp_path, monkeypatch):
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text(
+        "sites:\n  - domain: a.com\n    display_name: A\n    extra_paths: []\n    banned_terms: []\n"
+    )
+    out_dir = tmp_path / "out"
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["run_audit.py", "--sites", str(sites_yaml), "--out", str(out_dir)])
+    monkeypatch.setattr(run_audit, "audit_one_site", lambda site_cfg: None)
+    render_calls = []
+    monkeypatch.setattr(run_audit, "render_dashboard", lambda *a, **k: render_calls.append(a))
+
+    run_audit.main()
+
+    assert len(render_calls) == 1

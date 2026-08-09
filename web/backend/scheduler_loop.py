@@ -4,7 +4,7 @@ import datetime
 import logging
 
 from src.scheduler import is_schedule_due
-from web.backend import runs, schedule_queries
+from web.backend import runs, schedule_queries, sites_config
 
 logger = logging.getLogger(__name__)
 
@@ -14,8 +14,13 @@ async def scheduler_tick(db_path: str, sites_path: str, repo_root: str, now: dat
     if now is None:
         now = datetime.datetime.now()
 
+    configured_domains = {site["domain"] for site in sites_config.load_sites_config(sites_path)}
+
     triggered = []
     for schedule in schedule_queries.get_all_enabled_schedules(db_path):
+        if schedule["domain"] not in configured_domains:
+            logger.info("Skipping schedule for %s -- domain no longer in %s", schedule["domain"], sites_path)
+            continue
         if not is_schedule_due(schedule, now):
             continue
         try:

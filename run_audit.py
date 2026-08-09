@@ -136,8 +136,11 @@ def main():
             result_json=build_result_json(report),
         )
 
-    output_path = os.path.join(args.out, "dashboard.html")
-    render_dashboard(site_reports, db_path, "templates/dashboard.html.j2", output_path)
+    dashboard_note = ""
+    if args.domain is None:
+        output_path = os.path.join(args.out, "dashboard.html")
+        render_dashboard(site_reports, db_path, "templates/dashboard.html.j2", output_path)
+        dashboard_note = f"\nDashboard written to {output_path}"
 
     print(f"\n{'Domain':<30}{'Perf':<8}{'SEO':<8}{'AI':<8}{'UI/UX':<8}{'Policy':<8}{'Broken':<8}")
     for r in site_reports:
@@ -145,7 +148,7 @@ def main():
         fmt = lambda v: "N/A" if v is None else f"{v:.0f}"
         print(f"{r['domain']:<30}{fmt(s['performance']):<8}{fmt(s['seo']):<8}{fmt(s['ai_readiness']):<8}"
               f"{fmt(s['ui_ux']):<8}{fmt(s['policy']):<8}{r['broken_link_count']:<8}")
-    print(f"\nDashboard written to {output_path}")
+    print(dashboard_note)
 
 
 if __name__ == "__main__":

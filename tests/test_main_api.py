@@ -187,6 +187,17 @@ def test_update_schedule_persists_and_reflects_in_list(temp_env):
     assert data[0]["day_of_week"] == 2
 
 
+def test_update_schedule_accepts_day_of_week_zero_for_monday(temp_env):
+    resp = client.put("/api/schedules/example.com", json={
+        "enabled": True, "frequency": "weekly", "time_of_day": "09:00", "day_of_week": 0,
+    })
+    assert resp.status_code == 200
+
+    resp = client.get("/api/schedules")
+    data = resp.json()
+    assert data[0]["day_of_week"] == 0
+
+
 def test_update_schedule_rejects_invalid_frequency(temp_env):
     resp = client.put("/api/schedules/example.com", json={
         "enabled": True, "frequency": "hourly", "time_of_day": "09:00", "day_of_week": None,
