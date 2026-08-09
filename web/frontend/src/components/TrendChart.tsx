@@ -14,7 +14,7 @@ interface Props {
 
 export default function TrendChart({ history }: Props) {
   if (history.length < 2) {
-    return <p className="empty-state">Not enough history yet for a trend chart.</p>
+    return <p className="text-sm italic text-slate-400">Not enough history yet for a trend chart.</p>
   }
   return (
     <ResponsiveContainer width="100%" height={280}>
