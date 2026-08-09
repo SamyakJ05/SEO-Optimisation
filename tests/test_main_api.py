@@ -5,30 +5,18 @@ import sqlite3
 import pytest
 from fastapi.testclient import TestClient
 
+from src.db import init_db
 from web.backend import main as main_module
 from web.backend.main import app
 
 client = TestClient(app)
 
-SCHEMA = """
-CREATE TABLE audit_runs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    domain TEXT NOT NULL,
-    run_timestamp TEXT NOT NULL,
-    performance_score REAL,
-    seo_score REAL NOT NULL,
-    ai_readiness_score REAL NOT NULL,
-    broken_link_count INTEGER NOT NULL,
-    result_json TEXT NOT NULL
-);
-"""
-
 
 @pytest.fixture
 def temp_env(tmp_path, monkeypatch):
     db_path = str(tmp_path / "audit_history.db")
+    init_db(db_path)
     conn = sqlite3.connect(db_path)
-    conn.execute(SCHEMA)
     result = {
         "performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0,
         "seo_data": {}, "broken_links": [], "ai_result": {"js_shell": {"is_js_shell": False}},
@@ -174,3 +162,47 @@ def test_serve_spa_guard_differentiates_api_from_non_api_when_frontend_built(tmp
     spa_resp = client.get("/some-client-route")
     assert spa_resp.status_code == 200
     assert "SEO Audit Dashboard" in spa_resp.text
+
+
+def test_list_schedules_returns_defaults_for_configured_sites(temp_env):
+    resp = client.get("/api/schedules")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) == 1
+    assert data[0]["domain"] == "example.com"
+    assert data[0]["enabled"] is False
+
+
+def test_update_schedule_persists_and_reflects_in_list(temp_env):
+    resp = client.put("/api/schedules/example.com", json={
+        "enabled": True, "frequency": "weekly", "time_of_day": "09:30", "day_of_week": 2,
+    })
+    assert resp.status_code == 200
+
+    resp = client.get("/api/schedules")
+    data = resp.json()
+    assert data[0]["enabled"] is True
+    assert data[0]["frequency"] == "weekly"
+    assert data[0]["time_of_day"] == "09:30"
+    assert data[0]["day_of_week"] == 2
+
+
+def test_update_schedule_rejects_invalid_frequency(temp_env):
+    resp = client.put("/api/schedules/example.com", json={
+        "enabled": True, "frequency": "hourly", "time_of_day": "09:00", "day_of_week": None,
+    })
+    assert resp.status_code == 400
+
+
+def test_update_schedule_rejects_invalid_time_format(temp_env):
+    resp = client.put("/api/schedules/example.com", json={
+        "enabled": True, "frequency": "daily", "time_of_day": "25:99", "day_of_week": None,
+    })
+    assert resp.status_code == 400
+
+
+def test_update_schedule_requires_day_of_week_for_weekly(temp_env):
+    resp = client.put("/api/schedules/example.com", json={
+        "enabled": True, "frequency": "weekly", "time_of_day": "09:00", "day_of_week": None,
+    })
+    assert resp.status_code == 400

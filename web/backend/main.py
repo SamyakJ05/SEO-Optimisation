@@ -1,13 +1,18 @@
 """FastAPI app: JSON API + SSE run-trigger + static frontend serving."""
+import asyncio
+import contextlib
 import os
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from src.db import init_db
-from web.backend import db_queries, runs, sites_config
+from web.backend import db_queries, runs, schedule_queries, sites_config
+from web.backend.scheduler_loop import scheduler_loop
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DB_PATH = os.environ.get("AUDIT_DB_PATH", os.path.join(REPO_ROOT, "audit_history.db"))
@@ -22,7 +27,11 @@ async def lifespan(app: FastAPI):
     # empty-state response instead of crashing with "no such table", so
     # make sure the schema exists as soon as the app boots.
     init_db(DB_PATH)
+    scheduler_task = asyncio.create_task(scheduler_loop(DB_PATH, SITES_CONFIG_PATH, REPO_ROOT))
     yield
+    scheduler_task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await scheduler_task
 
 
 app = FastAPI(title="seo-audit-tool", lifespan=lifespan)
@@ -67,6 +76,31 @@ def api_stream_run(run_id: str):
             yield f"event: {event['event']}\ndata: {event['data']}\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+class ScheduleUpdate(BaseModel):
+    enabled: bool
+    frequency: str
+    time_of_day: str
+    day_of_week: int | None = None
+
+
+@app.get("/api/schedules")
+def api_list_schedules():
+    sites = sites_config.load_sites_config(SITES_CONFIG_PATH)
+    return schedule_queries.list_schedules(DB_PATH, sites)
+
+
+@app.put("/api/schedules/{domain}")
+def api_update_schedule(domain: str, body: ScheduleUpdate):
+    if body.frequency not in ("daily", "weekly"):
+        raise HTTPException(status_code=400, detail="frequency must be 'daily' or 'weekly'")
+    if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", body.time_of_day):
+        raise HTTPException(status_code=400, detail="time_of_day must be HH:MM (24h)")
+    if body.frequency == "weekly" and (body.day_of_week is None or not (0 <= body.day_of_week <= 6)):
+        raise HTTPException(status_code=400, detail="day_of_week (0-6) is required when frequency is 'weekly'")
+    schedule_queries.upsert_schedule(DB_PATH, domain, body.enabled, body.frequency, body.time_of_day, body.day_of_week)
+    return {"status": "ok"}
 
 
 _frontend_dist = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "dist")
