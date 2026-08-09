@@ -81,3 +81,34 @@ export function streamRun(
   }
   return () => source.close()
 }
+
+export interface Schedule {
+  domain: string
+  display_name: string
+  enabled: boolean
+  frequency: 'daily' | 'weekly'
+  time_of_day: string
+  day_of_week: number | null
+  last_scheduled_run_at: string | null
+}
+
+export function listSchedules(): Promise<Schedule[]> {
+  return getJSON('/api/schedules')
+}
+
+export async function updateSchedule(domain: string, update: {
+  enabled: boolean
+  frequency: 'daily' | 'weekly'
+  time_of_day: string
+  day_of_week: number | null
+}): Promise<void> {
+  const resp = await fetch(`/api/schedules/${encodeURIComponent(domain)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(update),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail || `update schedule failed: ${resp.status}`)
+  }
+}

@@ -3,6 +3,7 @@ import Overview from './pages/Overview'
 import SiteDetail from './pages/SiteDetail'
 import SiteAudit from './pages/SiteAudit'
 import Trends from './pages/Trends'
+import SchedulePage from './pages/Schedule'
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
           <NavLink to="/" end>Overview</NavLink>
           <NavLink to="/audit">Site Audit</NavLink>
           <NavLink to="/trends">Trends</NavLink>
+          <NavLink to="/schedule">Schedule</NavLink>
         </nav>
         <main className="content">
           <Routes>
@@ -20,6 +22,7 @@ export default function App() {
             <Route path="/sites/:domain" element={<SiteDetail />} />
             <Route path="/audit" element={<SiteAudit />} />
             <Route path="/trends" element={<Trends />} />
+            <Route path="/schedule" element={<SchedulePage />} />
           </Routes>
         </main>
       </div>
