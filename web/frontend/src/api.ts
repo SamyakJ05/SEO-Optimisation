@@ -112,3 +112,62 @@ export async function updateSchedule(domain: string, update: {
     throw new Error(body.detail || `update schedule failed: ${resp.status}`)
   }
 }
+
+export interface FlowBStatus {
+  enabled: boolean
+}
+
+export interface FlowBEstimate {
+  estimated_cost_usd: number
+  keyword_count: number
+  competitor_count: number
+}
+
+export interface RankResult {
+  keyword: string
+  position: number | null
+}
+
+export interface KeywordGapResult {
+  competitor_domain: string
+  keyword: string
+  competitor_position: number
+}
+
+export interface BacklinksSummary {
+  referring_domains: number | null
+  total_backlinks: number | null
+  checked_at?: string
+}
+
+export interface FlowBSnapshot {
+  rank_tracking: RankResult[] | null
+  keyword_gap: KeywordGapResult[] | null
+  backlinks: BacklinksSummary | null
+  last_checked_at?: string | null
+}
+
+export function getFlowBStatus(): Promise<FlowBStatus> {
+  return getJSON('/api/flow-b/status')
+}
+
+export function getFlowBEstimate(domain: string): Promise<FlowBEstimate> {
+  return getJSON(`/api/flow-b/estimate/${encodeURIComponent(domain)}`)
+}
+
+export function getFlowBHistory(domain: string): Promise<FlowBSnapshot> {
+  return getJSON(`/api/flow-b/history/${encodeURIComponent(domain)}`)
+}
+
+export async function runFlowB(domain: string): Promise<FlowBSnapshot> {
+  const resp = await fetch(`/api/flow-b/run/${encodeURIComponent(domain)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ confirm: true }),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail || `run failed: ${resp.status}`)
+  }
+  return resp.json()
+}
