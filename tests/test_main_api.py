@@ -217,3 +217,86 @@ def test_update_schedule_requires_day_of_week_for_weekly(temp_env):
         "enabled": True, "frequency": "weekly", "time_of_day": "09:00", "day_of_week": None,
     })
     assert resp.status_code == 400
+
+
+def test_flow_b_status_disabled_by_default(temp_env, monkeypatch):
+    monkeypatch.delenv("DATAFORSEO_ENABLED", raising=False)
+    resp = client.get("/api/flow-b/status")
+    assert resp.status_code == 200
+    assert resp.json() == {"enabled": False}
+
+
+def test_flow_b_estimate_403_when_disabled(temp_env, monkeypatch):
+    monkeypatch.delenv("DATAFORSEO_ENABLED", raising=False)
+    resp = client.get("/api/flow-b/estimate/example.com")
+    assert resp.status_code == 403
+
+
+def test_flow_b_run_403_when_disabled(temp_env, monkeypatch):
+    monkeypatch.delenv("DATAFORSEO_ENABLED", raising=False)
+    resp = client.post("/api/flow-b/run/example.com", json={"confirm": True})
+    assert resp.status_code == 403
+
+
+def test_flow_b_history_403_when_disabled(temp_env, monkeypatch):
+    monkeypatch.delenv("DATAFORSEO_ENABLED", raising=False)
+    resp = client.get("/api/flow-b/history/example.com")
+    assert resp.status_code == 403
+
+
+def _enable_flow_b(monkeypatch):
+    monkeypatch.setenv("DATAFORSEO_ENABLED", "true")
+    monkeypatch.setenv("DATAFORSEO_LOGIN", "user")
+    monkeypatch.setenv("DATAFORSEO_PASSWORD", "pass")
+
+
+def test_flow_b_status_enabled_when_configured(temp_env, monkeypatch):
+    _enable_flow_b(monkeypatch)
+    resp = client.get("/api/flow-b/status")
+    assert resp.json() == {"enabled": True}
+
+
+def test_flow_b_estimate_404_for_unknown_domain(temp_env, monkeypatch):
+    _enable_flow_b(monkeypatch)
+    resp = client.get("/api/flow-b/estimate/nonexistent.com")
+    assert resp.status_code == 404
+
+
+def test_flow_b_estimate_computes_cost_from_site_config(temp_env, monkeypatch):
+    _enable_flow_b(monkeypatch)
+    resp = client.get("/api/flow-b/estimate/example.com")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["keyword_count"] == 0
+    assert data["competitor_count"] == 0
+    assert data["estimated_cost_usd"] == pytest.approx(0.02)
+
+
+def test_flow_b_run_400_when_not_confirmed(temp_env, monkeypatch):
+    _enable_flow_b(monkeypatch)
+    resp = client.post("/api/flow-b/run/example.com", json={"confirm": False})
+    assert resp.status_code == 400
+
+
+def test_flow_b_run_404_for_unknown_domain(temp_env, monkeypatch):
+    _enable_flow_b(monkeypatch)
+    resp = client.post("/api/flow-b/run/nonexistent.com", json={"confirm": True})
+    assert resp.status_code == 404
+
+
+def test_flow_b_run_persists_and_returns_results(temp_env, monkeypatch):
+    _enable_flow_b(monkeypatch)
+    monkeypatch.setattr(main_module.dataforseo, "fetch_rank_tracking", lambda *a, **k: [{"keyword": "widgets", "position": 2}])
+    monkeypatch.setattr(main_module.dataforseo, "fetch_keyword_gap", lambda *a, **k: [])
+    monkeypatch.setattr(main_module.dataforseo, "fetch_backlinks_summary", lambda *a, **k: {"referring_domains": 5, "total_backlinks": 50})
+
+    resp = client.post("/api/flow-b/run/example.com", json={"confirm": True})
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["rank_tracking"] == [{"keyword": "widgets", "position": 2}]
+    assert data["backlinks"] == {"referring_domains": 5, "total_backlinks": 50}
+
+    history = client.get("/api/flow-b/history/example.com").json()
+    assert history["rank_tracking"] == [{"keyword": "widgets", "position": 2}]
+    assert history["backlinks"]["referring_domains"] == 5

@@ -1,6 +1,7 @@
 """FastAPI app: JSON API + SSE run-trigger + static frontend serving."""
 import asyncio
 import contextlib
+import datetime
 import os
 import re
 from contextlib import asynccontextmanager
@@ -10,8 +11,9 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from src import dataforseo
 from src.db import init_db
-from web.backend import db_queries, runs, schedule_queries, sites_config
+from web.backend import db_queries, flowb_config, flowb_queries, runs, schedule_queries, sites_config
 from web.backend.scheduler_loop import scheduler_loop
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -101,6 +103,71 @@ def api_update_schedule(domain: str, body: ScheduleUpdate):
         raise HTTPException(status_code=400, detail="day_of_week (0-6) is required when frequency is 'weekly'")
     schedule_queries.upsert_schedule(DB_PATH, domain, body.enabled, body.frequency, body.time_of_day, body.day_of_week)
     return {"status": "ok"}
+
+
+def _find_configured_site(domain: str) -> dict | None:
+    sites = sites_config.load_sites_config(SITES_CONFIG_PATH)
+    return next((s for s in sites if s["domain"] == domain), None)
+
+
+class FlowBRunRequest(BaseModel):
+    confirm: bool
+
+
+@app.get("/api/flow-b/status")
+def api_flow_b_status():
+    return {"enabled": flowb_config.is_flow_b_enabled()}
+
+
+@app.get("/api/flow-b/estimate/{domain}")
+def api_flow_b_estimate(domain: str):
+    if not flowb_config.is_flow_b_enabled():
+        raise HTTPException(status_code=403, detail="DataForSEO integration is not configured")
+    site = _find_configured_site(domain)
+    if site is None:
+        raise HTTPException(status_code=404, detail="Unknown domain")
+    target_keywords = site.get("target_keywords", [])
+    competitors = site.get("competitors", [])
+    return {
+        "estimated_cost_usd": dataforseo.estimate_flow_b_cost(target_keywords, competitors),
+        "keyword_count": len(target_keywords),
+        "competitor_count": len(competitors),
+    }
+
+
+@app.post("/api/flow-b/run/{domain}")
+def api_flow_b_run(domain: str, body: FlowBRunRequest):
+    if not flowb_config.is_flow_b_enabled():
+        raise HTTPException(status_code=403, detail="DataForSEO integration is not configured")
+    site = _find_configured_site(domain)
+    if site is None:
+        raise HTTPException(status_code=404, detail="Unknown domain")
+    if not body.confirm:
+        raise HTTPException(status_code=400, detail="confirm must be true to run a paid Flow B check")
+
+    login, password = flowb_config.get_credentials()
+    checked_at = datetime.datetime.now().isoformat(timespec="seconds")
+
+    rank_tracking = dataforseo.fetch_rank_tracking(domain, site.get("target_keywords", []), login, password)
+    if rank_tracking:
+        flowb_queries.persist_rank_tracking(DB_PATH, domain, rank_tracking, checked_at)
+
+    keyword_gap = dataforseo.fetch_keyword_gap(domain, site.get("competitors", []), login, password)
+    if keyword_gap:
+        flowb_queries.persist_keyword_gap(DB_PATH, domain, keyword_gap, checked_at)
+
+    backlinks = dataforseo.fetch_backlinks_summary(domain, login, password)
+    if backlinks:
+        flowb_queries.persist_backlinks_summary(DB_PATH, domain, backlinks, checked_at)
+
+    return {"rank_tracking": rank_tracking, "keyword_gap": keyword_gap, "backlinks": backlinks}
+
+
+@app.get("/api/flow-b/history/{domain}")
+def api_flow_b_history(domain: str):
+    if not flowb_config.is_flow_b_enabled():
+        raise HTTPException(status_code=403, detail="DataForSEO integration is not configured")
+    return flowb_queries.get_latest_snapshot(DB_PATH, domain)
 
 
 _frontend_dist = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "dist")
