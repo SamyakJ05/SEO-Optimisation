@@ -128,11 +128,20 @@ def test_undefined_api_path_returns_404_not_index_html():
     assert resp.headers["content-type"].startswith("application/json")
 
 
-def test_non_api_path_404s_cleanly_when_frontend_not_built():
-    """web/frontend/dist/index.html doesn't exist in this checkout (dist/ is a
-    gitignored build artifact), so a non-API path should hit serve_spa's
-    request-time os.path.isfile(index_path) check and 404 cleanly, rather
-    than crashing or being silently unroutable."""
+def test_non_api_path_404s_cleanly_when_frontend_not_built(tmp_path, monkeypatch):
+    """When web/frontend/dist/index.html doesn't exist (dist/ is a gitignored
+    build artifact, absent on a fresh checkout), a non-API path should hit
+    serve_spa's request-time os.path.isfile(index_path) check and 404
+    cleanly, rather than crashing or being silently unroutable.
+
+    Points main_module._frontend_dist at a guaranteed-empty tmp_path instead
+    of relying on the real web/frontend/dist/ being absent -- that ambient
+    assumption doesn't hold on a machine (or CI run) where the frontend has
+    already been built, which would make this test flake."""
+    empty_dist = tmp_path / "dist"
+    empty_dist.mkdir()
+    monkeypatch.setattr(main_module, "_frontend_dist", str(empty_dist))
+
     resp = client.get("/some-client-route")
     assert resp.status_code == 404
     assert resp.headers["content-type"].startswith("application/json")
