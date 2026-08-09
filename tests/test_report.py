@@ -74,3 +74,55 @@ def test_build_site_report_is_js_shell_true_if_any_page_is_shell():
 
     assert report["ai_result"]["js_shell"]["is_js_shell"] is True
     assert report["ai_result"]["js_shell"]["ratio"] == round((1.0 + 0.05) / 2, 3)
+
+
+def test_build_site_report_broken_link_only_penalizes_pages_that_link_to_it():
+    site_cfg = {"domain": "example.com", "display_name": "Example", "banned_terms": []}
+    page_with_broken_link = {**FULL_SEO_DATA, "internal_links": ["https://example.com/dead"]}
+    page_without_it = {**FULL_SEO_DATA, "internal_links": ["https://example.com/fine"]}
+    broken_links = [{"url": "https://example.com/dead", "status": 404, "broken": True, "error": None}]
+
+    report = build_site_report(
+        site_cfg, {}, [page_with_broken_link, page_without_it], [NORMAL_JS_SHELL, NORMAL_JS_SHELL],
+        CLEAN_ROBOTS, {"valid": True, "url_count": 1, "error": None, "is_index": False},
+        broken_links, [], None,
+    )
+
+    assert report["scores"]["seo"] == 99.5  # (99 for the linking page + 100 for the other) / 2
+
+
+def test_build_site_report_dedupes_repeated_broken_link_on_same_page():
+    site_cfg = {"domain": "example.com", "display_name": "Example", "banned_terms": []}
+    page = {**FULL_SEO_DATA, "internal_links": [
+        "https://example.com/dead", "https://example.com/dead", "https://example.com/dead",
+    ]}
+    broken_links = [{"url": "https://example.com/dead", "status": 404, "broken": True, "error": None}]
+
+    report = build_site_report(
+        site_cfg, {}, [page], [NORMAL_JS_SHELL],
+        CLEAN_ROBOTS, {"valid": True, "url_count": 1, "error": None, "is_index": False},
+        broken_links, [], None,
+    )
+
+    # Same broken URL linked 3x on one page must still cost exactly 1 point, not 3.
+    assert report["scores"]["seo"] == 99.0
+
+
+def test_build_site_report_dedupes_policy_matches_by_term_for_scoring():
+    site_cfg = {"domain": "example.com", "display_name": "Example", "banned_terms": ["BadBrand"]}
+    policy_matches = [
+        {"term": "BadBrand", "index": 5, "context": "...one...", "page": "https://example.com/"},
+        {"term": "BadBrand", "index": 50, "context": "...two...", "page": "https://example.com/about"},
+    ]
+
+    report = build_site_report(
+        site_cfg, {}, [FULL_SEO_DATA], [NORMAL_JS_SHELL],
+        CLEAN_ROBOTS, {"valid": True, "url_count": 1, "error": None, "is_index": False},
+        [], policy_matches, None,
+    )
+
+    # Same term found on 2 different pages must cost 20 points once, not 40 --
+    # otherwise policy score becomes dependent on how many pages got crawled.
+    assert report["scores"]["policy"] == 80.0
+    # Both occurrences are still preserved in the report for display purposes.
+    assert len(report["policy_matches"]) == 2

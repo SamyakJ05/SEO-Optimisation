@@ -75,6 +75,18 @@ def audit_one_site(site_cfg: dict) -> dict | None:
         return None
 
 
+def build_result_json(report: dict) -> str:
+    return json.dumps(report["scores"] | {
+        "pages_crawled": report["pages_crawled"],
+        "seo_data": report["seo_data"],
+        "broken_links": report["broken_links"],
+        "ai_result": report["ai_result"],
+        "policy_matches": report["policy_matches"],
+        "perf_result": report["perf_result"],
+        "gsc_result": report["gsc_result"],
+    })
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run SEO/site-health audit across configured sites.")
     parser.add_argument("--sites", required=True, help="Path to sites YAML config")
@@ -105,15 +117,7 @@ def main():
             seo_score=report["scores"]["seo"],
             ai_readiness_score=report["scores"]["ai_readiness"],
             broken_link_count=report["broken_link_count"],
-            result_json=json.dumps(report["scores"] | {
-                "pages_crawled": report["pages_crawled"],
-                "seo_data": report["seo_data"],
-                "broken_links": report["broken_links"],
-                "ai_result": report["ai_result"],
-                "policy_matches": report["policy_matches"],
-                "perf_result": report["perf_result"],
-                "gsc_result": report["gsc_result"],
-            }),
+            result_json=build_result_json(report),
         )
 
     output_path = os.path.join(args.out, "dashboard.html")

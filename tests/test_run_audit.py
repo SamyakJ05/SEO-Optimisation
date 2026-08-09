@@ -1,0 +1,61 @@
+import json
+from unittest.mock import patch
+
+from run_audit import audit_one_site, build_result_json
+
+
+def test_build_result_json_includes_pages_crawled():
+    """Regression test for the bug Task 6's live smoke test found: pages_crawled
+    (and every other field build_site_report returns besides domain/display_name/
+    broken_link_count -- broken_link_count is persisted as its own insert_run()
+    column, not duplicated into the JSON blob -- and besides "scores", whose
+    contents are merged in flattened rather than nested) must survive into the
+    persisted result_json, not get silently dropped by a hand-maintained key
+    allowlist."""
+    report = {
+        "domain": "example.com", "display_name": "Example",
+        "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0},
+        "broken_link_count": 0, "pages_crawled": 3, "seo_data": {}, "broken_links": [],
+        "ai_result": {}, "policy_matches": [], "perf_result": None, "gsc_result": None,
+    }
+
+    result_json = build_result_json(report)
+    parsed = json.loads(result_json)
+
+    expected_keys = set(report.keys()) - {"domain", "display_name", "broken_link_count", "scores"}
+    assert expected_keys.issubset(parsed.keys())
+    assert set(report["scores"].keys()).issubset(parsed.keys())
+    assert parsed["pages_crawled"] == 3
+
+
+def test_audit_one_site_multi_page_orchestration():
+    """Committed version of the manual verification script from Task 4 -- exercises
+    the full per-page loop (extract_seo_data, analyze_js_shell, check_banned_terms,
+    build_site_report) against a synthetic 2-page crawl result, with no live network
+    or subprocess calls."""
+    site_cfg = {"domain": "example.com", "display_name": "Example", "extra_paths": [], "banned_terms": [], "max_pages": 2}
+
+    fake_crawl_result = {
+        "domain": "example.com",
+        "pages": [
+            {"path": "https://example.com/", "raw": {"text": "<html><body>hi</body></html>", "status": 200, "error": None},
+             "rendered": {"text": "hi", "html": "<html><head><title>Home</title></head><body><h1>Home</h1>hi</body></html>", "error": None}},
+            {"path": "https://example.com/about", "raw": {"text": "<html><body>about</body></html>", "status": 200, "error": None},
+             "rendered": {"text": "about", "html": "<html><head><title>About</title></head><body><h1>About</h1>about</body></html>", "error": None}},
+        ],
+        "robots_txt": None,
+        "sitemap_xml": None,
+    }
+
+    with patch("run_audit.crawl_site", return_value=fake_crawl_result), \
+         patch("run_audit.check_broken_links", return_value=[]), \
+         patch("run_audit.run_performance_checks", return_value=None), \
+         patch("run_audit.run_search_console_checks", return_value=None):
+        report = audit_one_site(site_cfg)
+
+    assert report is not None
+    assert report["pages_crawled"] == 2
+
+    result_json = build_result_json(report)
+    parsed = json.loads(result_json)
+    assert parsed["pages_crawled"] == 2

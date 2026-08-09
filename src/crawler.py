@@ -43,6 +43,17 @@ def _extract_same_domain_links(html: str, base_url: str) -> list[str]:
     return links
 
 
+def _normalize_url(url: str) -> str:
+    """Strip fragment, coerce scheme to https, and ensure a non-empty path (a bare
+    domain becomes "/") -- so the same logical page is never visited twice under
+    different-looking URL strings (e.g. "https://x.com" vs "https://x.com/",
+    or an http:// link on an otherwise-https site)."""
+    without_fragment, _ = urldefrag(url)
+    parsed = urlparse(without_fragment)
+    path = parsed.path or "/"
+    return parsed._replace(scheme="https", path=path).geturl()
+
+
 def fetch_raw_html(url: str, timeout: int = 15) -> dict:
     try:
         resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
@@ -81,11 +92,11 @@ def fetch_text_url(url: str, timeout: int = 15) -> str | None:
 def crawl_site(site_cfg: dict) -> dict:
     domain = site_cfg["domain"]
     base_url = f"https://{domain}"
-    max_pages = site_cfg.get("max_pages", 20)
+    max_pages = max(1, site_cfg.get("max_pages", 20))
 
     seed_paths = ["/"] + list(site_cfg.get("extra_paths", []))
     seed_urls = [
-        base_url if path == "/" else f"{base_url.rstrip('/')}/{path.lstrip('/')}"
+        _normalize_url(base_url if path == "/" else f"{base_url.rstrip('/')}/{path.lstrip('/')}")
         for path in seed_paths
     ]
 
@@ -95,7 +106,7 @@ def crawl_site(site_cfg: dict) -> dict:
 
     while queue and len(visited) < max_pages:
         url = queue.pop(0)
-        normalized, _ = urldefrag(url)
+        normalized = _normalize_url(url)
         if normalized in visited:
             continue
         visited.add(normalized)
@@ -107,8 +118,9 @@ def crawl_site(site_cfg: dict) -> dict:
             if rendered["html"]:
                 discovered = _extract_same_domain_links(rendered["html"], normalized)
                 for link in discovered:
-                    if link not in visited and link not in queue:
-                        queue.append(link)
+                    normalized_link = _normalize_url(link)
+                    if normalized_link not in visited and normalized_link not in queue:
+                        queue.append(normalized_link)
         except Exception as exc:
             logger.warning("Page crawl failed for %s: %s", normalized, exc)
             pages.append({"path": normalized, "raw": {"text": "", "status": None, "error": str(exc)},

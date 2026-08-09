@@ -62,6 +62,13 @@ Each entry in `config/sites.yaml` (and `config/sites.smoke.yaml`) supports:
 Raising `max_pages` crawls more of a site per run at the cost of a longer run (each page
 requires a real Playwright render) and more load on the target site.
 
+With `max_pages > 1`, SEO and UI/UX scores are averaged across every page successfully
+crawled for a site (not just the homepage). AI-readiness treats the site as a JS shell if
+ANY crawled page is one (not an average — one client-rendered page is a real problem
+regardless of how many other pages are fine). A banned term counts once per site for
+scoring purposes even if it appears on multiple crawled pages (every occurrence is still
+listed for review, just not double-penalized).
+
 ## Tests
 
 ```bash

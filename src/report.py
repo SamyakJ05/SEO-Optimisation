@@ -98,7 +98,7 @@ def build_site_report(
     seo_scores = []
     ui_ux_scores = []
     for seo_data in per_page_seo_data:
-        page_broken_links = [broken_by_url[u] for u in seo_data["internal_links"] if u in broken_by_url]
+        page_broken_links = [broken_by_url[u] for u in dict.fromkeys(seo_data["internal_links"]) if u in broken_by_url]
         seo_scores.append(score_seo(seo_data, page_broken_links))
         ui_ux_scores.append(score_ui_ux(seo_data))
     seo_score = round(sum(seo_scores) / len(seo_scores), 1) if seo_scores else 0.0
@@ -115,7 +115,8 @@ def build_site_report(
     ai_score = score_ai_readiness(aggregated_js_shell, robots_result, sitemap_result)
     ai_result = {"js_shell": aggregated_js_shell, "robots": robots_result, "sitemap": sitemap_result}
 
-    policy_score = score_policy(policy_matches, site_cfg.get("banned_terms", []))
+    unique_term_matches = list({match["term"]: match for match in policy_matches}.values())
+    policy_score = score_policy(unique_term_matches, site_cfg.get("banned_terms", []))
     broken_count = sum(1 for link in broken_links if link["broken"])
 
     return {
