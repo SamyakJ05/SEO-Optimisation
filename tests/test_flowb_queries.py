@@ -67,3 +67,43 @@ def test_get_latest_snapshot_scoped_to_domain(db_path):
     snapshot = get_latest_snapshot(db_path, "example.com")
 
     assert snapshot["rank_tracking"] is None
+
+
+def test_get_latest_snapshot_only_returns_most_recent_run_for_keyword_gap(db_path):
+    persist_keyword_gap(
+        db_path, "example.com",
+        [{"competitor_domain": "old.com", "keyword": "widgets", "competitor_position": 9}],
+        "2026-08-01T10:00:00",
+    )
+    persist_keyword_gap(
+        db_path, "example.com",
+        [{"competitor_domain": "new.com", "keyword": "widgets", "competitor_position": 1}],
+        "2026-08-09T10:00:00",
+    )
+
+    snapshot = get_latest_snapshot(db_path, "example.com")
+
+    assert snapshot["keyword_gap"] == [
+        {"competitor_domain": "new.com", "keyword": "widgets", "competitor_position": 1}
+    ]
+
+
+def test_get_latest_snapshot_scoped_to_domain_for_keyword_gap(db_path):
+    persist_keyword_gap(
+        db_path, "other.com",
+        [{"competitor_domain": "competitor.com", "keyword": "widgets", "competitor_position": 3}],
+        "2026-08-09T10:00:00",
+    )
+
+    snapshot = get_latest_snapshot(db_path, "example.com")
+
+    assert snapshot["keyword_gap"] is None
+
+
+def test_get_latest_snapshot_last_checked_at_is_max_across_all_three_types(db_path):
+    persist_rank_tracking(db_path, "example.com", [{"keyword": "old", "position": 5}], "2026-08-01T00:00:00")
+    persist_backlinks_summary(db_path, "example.com", {"referring_domains": 1, "total_backlinks": 2}, "2026-08-09T00:00:00")
+
+    snapshot = get_latest_snapshot(db_path, "example.com")
+
+    assert snapshot["last_checked_at"] == "2026-08-09T00:00:00"

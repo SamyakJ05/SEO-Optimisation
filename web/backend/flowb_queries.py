@@ -77,11 +77,14 @@ def get_latest_snapshot(db_path: str, domain: str) -> dict:
         ).fetchone()
         backlinks = dict(backlinks_row) if backlinks_row else None
 
+        timestamps = [t for t in (latest_rank_check, latest_gap_check, backlinks["checked_at"] if backlinks else None) if t is not None]
+        last_checked_at = max(timestamps) if timestamps else None
+
         return {
             "rank_tracking": rank_tracking,
             "keyword_gap": keyword_gap,
             "backlinks": backlinks,
-            "last_checked_at": latest_rank_check or latest_gap_check or (backlinks["checked_at"] if backlinks else None),
+            "last_checked_at": last_checked_at,
         }
     finally:
         conn.close()
