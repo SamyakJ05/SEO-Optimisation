@@ -47,6 +47,21 @@ Prints a pass/fail summary table to stdout, writes `reports/dashboard.html`
 (self-contained, open directly in a browser), and appends history to
 `audit_history.db` (SQLite) for trend charts on future runs.
 
+## Site configuration
+
+Each entry in `config/sites.yaml` (and `config/sites.smoke.yaml`) supports:
+
+| Field | Required | Default | Notes |
+|---|---|---|---|
+| `domain` | Yes | — | e.g. `example.com`, no scheme |
+| `display_name` | Yes | — | Shown in the dashboard |
+| `extra_paths` | No | `[]` | Paths always crawled as seeds, even if not linked from the homepage (e.g. `["/pricing"]`) |
+| `max_pages` | No | `20` | Caps how many pages are crawled per site per run. The crawler follows same-domain links breadth-first from the homepage (plus `extra_paths` as additional seeds) until it reaches this many pages or runs out of links to follow. |
+| `banned_terms` | No | `[]` | Strings that must never appear in the site's rendered text — flagged as policy violations |
+
+Raising `max_pages` crawls more of a site per run at the cost of a longer run (each page
+requires a real Playwright render) and more load on the target site.
+
 ## Tests
 
 ```bash
