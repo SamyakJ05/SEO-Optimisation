@@ -1,7 +1,9 @@
 """Fetches raw (non-JS) and JS-rendered HTML for each configured site."""
 import logging
+from urllib.parse import urldefrag, urljoin, urlparse
 
 import requests
+from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
 logger = logging.getLogger(__name__)
@@ -10,6 +12,35 @@ USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 )
+
+NON_HTML_EXTENSIONS = (
+    ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".svg", ".css", ".js",
+    ".zip", ".mp4", ".mp3", ".ico", ".woff", ".woff2",
+)
+
+
+def _extract_same_domain_links(html: str, base_url: str) -> list[str]:
+    """Pure helper: same-domain <a href> targets from rendered HTML, normalized
+    (fragment stripped) and filtered to likely HTML pages, for BFS crawl expansion.
+    Deliberately separate from seo_checks.extract_seo_data to avoid computing
+    full SEO data twice per page (once for traversal, once for scoring)."""
+    soup = BeautifulSoup(html, "lxml")
+    base_domain = urlparse(base_url).netloc
+    links = []
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        if href.startswith("#") or href.startswith("mailto:") or href.startswith("tel:"):
+            continue
+        absolute = urljoin(base_url, href)
+        absolute, _ = urldefrag(absolute)
+        parsed = urlparse(absolute)
+        if parsed.netloc != base_domain:
+            continue
+        path_lower = parsed.path.lower()
+        if any(path_lower.endswith(ext) for ext in NON_HTML_EXTENSIONS):
+            continue
+        links.append(absolute)
+    return links
 
 
 def fetch_raw_html(url: str, timeout: int = 15) -> dict:
