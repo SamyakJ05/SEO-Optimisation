@@ -119,3 +119,21 @@ cd web/frontend && npm run dev
 ```
 
 Then open the Vite dev server's URL (typically http://localhost:5173) instead of 8000.
+
+## Scheduling (optional)
+
+Each site can have its own recurring audit schedule, configured from the web dashboard's
+Schedule page (`/schedule`) — no external cron/Task Scheduler setup needed.
+
+- **Daily** or **weekly** (at a chosen day and time), server-local time — no timezone
+  conversion, no cron-expression syntax.
+- Runs automatically while `uvicorn` is running, via a background check every 60 seconds.
+  **If the server isn't running at the scheduled time (closed, machine asleep), that run is
+  simply skipped** — there's no catch-up mechanism. Leave the server running (e.g. on an
+  always-on machine) if you want schedules to actually fire reliably.
+- Scheduled runs share the same single-run-at-a-time behavior as the manual "Run Audit"
+  button — if another run is already in progress when a site becomes due, it's retried on
+  the next check, not queued or dropped.
+- Prefer real OS-level scheduling (cron, launchd, Task Scheduler) if you need runs to fire
+  even when the web app isn't open — this feature is a convenience for when you're already
+  running the dashboard, not a replacement for a dedicated scheduler.
