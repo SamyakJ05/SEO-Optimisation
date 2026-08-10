@@ -54,12 +54,14 @@ def test_list_sites_with_latest_scores_includes_unaudited_sites(seeded_db):
     # seeded_db's stored result_json predates the "schema" field (a realistic
     # scenario for any row persisted before this feature shipped) -- confirms
     # parsed.get("schema") degrades gracefully to None rather than KeyError.
-    assert audited["scores"] == {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0, "schema": None}
+    # seeded_db's stored result_json predates the "overall" field too -- confirms
+    # parsed.get("overall") degrades gracefully to None, same as "schema" already does.
+    assert audited["scores"] == {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0, "schema": None, "overall": None}
     assert audited["broken_link_count"] == 2
 
     unaudited = next(r for r in result if r["domain"] == "unaudited.com")
     assert unaudited["run_timestamp"] is None
-    assert unaudited["scores"] == {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None, "schema": None}
+    assert unaudited["scores"] == {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None, "schema": None, "overall": None}
     assert unaudited["broken_link_count"] is None
 
 
@@ -239,6 +241,28 @@ def test_list_sites_with_latest_scores_includes_schema_when_present(tmp_path):
     results = list_sites_with_latest_scores(db_path, [{"domain": "audited.com", "display_name": "Audited Co"}])
 
     assert results[0]["scores"]["schema"] == 85.0
+
+
+def test_list_sites_with_latest_scores_includes_overall_when_present(tmp_path):
+    db_path = str(tmp_path / "audit_history.db")
+    conn = sqlite3.connect(db_path)
+    conn.execute(SCHEMA)
+    result = {
+        "performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0, "schema": 85.0, "overall": 92.5,
+        "seo_data": {}, "broken_links": [], "ai_result": {}, "policy_matches": [],
+        "perf_result": None, "gsc_result": None, "schema_result": {"entities": []},
+    }
+    conn.execute(
+        "INSERT INTO audit_runs (domain, run_timestamp, performance_score, seo_score, "
+        "ai_readiness_score, broken_link_count, result_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("audited.com", "2026-08-09T00:00:00", None, 90.0, 100.0, 2, json.dumps(result)),
+    )
+    conn.commit()
+    conn.close()
+
+    results = list_sites_with_latest_scores(db_path, [{"domain": "audited.com", "display_name": "Audited Co"}])
+
+    assert results[0]["scores"]["overall"] == 92.5
 
 
 def test_list_all_issues_includes_schema_missing_required(tmp_path):

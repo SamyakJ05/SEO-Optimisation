@@ -21,7 +21,7 @@ def list_sites_with_latest_scores(db_path: str, sites_config: list[dict]) -> lis
                     "domain": domain,
                     "display_name": site.get("display_name", domain),
                     "run_timestamp": None,
-                    "scores": {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None, "schema": None},
+                    "scores": {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None, "schema": None, "overall": None},
                     "broken_link_count": None,
                 })
                 continue
@@ -37,6 +37,7 @@ def list_sites_with_latest_scores(db_path: str, sites_config: list[dict]) -> lis
                     "ui_ux": parsed.get("ui_ux"),
                     "policy": parsed.get("policy"),
                     "schema": parsed.get("schema"),
+                    "overall": parsed.get("overall"),
                 },
                 "broken_link_count": row["broken_link_count"],
             })
