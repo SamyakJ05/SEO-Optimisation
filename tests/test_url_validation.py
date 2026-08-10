@@ -121,3 +121,27 @@ def test_accepts_canonical_dotted_quad_ipv4_and_still_checks_it():
 def test_rejects_canonical_private_ipv4_via_normal_path():
     with pytest.raises(ValueError, match="internal/private"):
         validate_public_url("192.168.1.1")
+
+
+def test_rejects_fullwidth_digit_disguised_octal_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("０１７７.0.0.1")
+
+
+def test_rejects_ideographic_full_stop_disguised_octal_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("0177。0。0。1")
+
+
+def test_rejects_fullwidth_full_stop_disguised_octal_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("0177．0．0．1")
+
+
+def test_normalizes_unicode_dot_equivalents_in_normal_domain_without_breaking_it():
+    # A domain using a Unicode dot-equivalent should normalize to its plain-ASCII
+    # form and still validate normally (not be rejected as "ambiguous" -- only
+    # numeric-looking hosts hit that check).
+    with patch("src.url_validation.socket.getaddrinfo", return_value=[(2, 1, 6, '', ('93.184.216.34', 0))]):
+        result = validate_public_url("example．com")
+    assert result == "https://example.com"
