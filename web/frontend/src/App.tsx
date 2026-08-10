@@ -6,6 +6,7 @@ import SiteAudit from './pages/SiteAudit'
 import Trends from './pages/Trends'
 import SchedulePage from './pages/Schedule'
 import CompetitivePage from './pages/Competitive'
+import ScoreSite from './pages/ScoreSite'
 import { getFlowBStatus } from './api'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -29,6 +30,7 @@ export default function App() {
           <NavLink to="/audit" className={navLinkClass}>Site Audit</NavLink>
           <NavLink to="/trends" className={navLinkClass}>Trends</NavLink>
           <NavLink to="/schedule" className={navLinkClass}>Schedule</NavLink>
+          <NavLink to="/score" className={navLinkClass}>Score a Site</NavLink>
           {flowBEnabled && <NavLink to="/competitive" className={navLinkClass}>Competitive</NavLink>}
         </nav>
         <main className="flex-1 overflow-x-auto p-8">
@@ -38,6 +40,7 @@ export default function App() {
             <Route path="/audit" element={<SiteAudit />} />
             <Route path="/trends" element={<Trends />} />
             <Route path="/schedule" element={<SchedulePage />} />
+            <Route path="/score" element={<ScoreSite />} />
             <Route path="/competitive" element={<CompetitivePage />} />
           </Routes>
         </main>
