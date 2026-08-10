@@ -18,9 +18,10 @@ def test_build_result_json_includes_pages_crawled():
     allowlist."""
     report = {
         "domain": "example.com", "display_name": "Example",
-        "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0},
+        "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0, "schema": 100.0},
         "broken_link_count": 0, "pages_crawled": 3, "seo_data": {}, "broken_links": [],
         "ai_result": {}, "policy_matches": [], "perf_result": None, "gsc_result": None,
+        "schema_result": {"entities": []},
     }
 
     result_json = build_result_json(report)
@@ -136,9 +137,10 @@ def test_main_adhoc_url_builds_synthetic_site_cfg_and_calls_audit_one_site(tmp_p
         captured_cfg.update(site_cfg)
         return {
             "domain": "example.com", "display_name": "example.com",
-            "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0},
+            "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0, "schema": 100.0},
             "broken_link_count": 0, "pages_crawled": 1, "seo_data": {}, "broken_links": [],
             "ai_result": {}, "policy_matches": [], "perf_result": None, "gsc_result": None,
+            "schema_result": {"entities": []},
         }
 
     monkeypatch.setattr(run_audit, "audit_one_site", fake_audit_one_site)
@@ -200,3 +202,19 @@ def test_main_adhoc_url_audit_failure_exits_nonzero(tmp_path, monkeypatch):
         run_audit.main()
 
     assert exc_info.value.code != 0
+
+
+def test_build_result_json_includes_schema_result():
+    report = {
+        "domain": "example.com", "display_name": "Example",
+        "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0, "schema": 85.0},
+        "broken_link_count": 0, "pages_crawled": 1, "seo_data": {}, "broken_links": [],
+        "ai_result": {}, "policy_matches": [], "perf_result": None, "gsc_result": None,
+        "schema_result": {"entities": []},
+    }
+
+    result_json = build_result_json(report)
+    parsed = json.loads(result_json)
+
+    assert parsed["schema_result"] == {"entities": []}
+    assert parsed["schema"] == 85.0
