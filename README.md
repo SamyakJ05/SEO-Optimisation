@@ -186,3 +186,19 @@ Only `http`/`https` URLs are accepted, and the target's resolved IP is checked a
 private/loopback/link-local/reserved ranges before any request is made (basic SSRF
 protection, since this feature fetches whatever URL you give it). Like the "Run Audit"
 button, only one audit — scheduled, manual, or ad-hoc — can run at a time.
+
+## Structured data (schema.org) checking
+
+Every audit now scores a 6th dimension, **Schema** (0-100), alongside Performance/SEO/AI
+Readiness/UI-UX/Policy. It validates any JSON-LD (`<script type="application/ld+json">`)
+found on each crawled page against a curated set of common schema.org types —
+`Organization`, `WebSite`, `WebPage`, `BreadcrumbList`, `Article`/`BlogPosting`/
+`NewsArticle`, `Product`, `FAQPage`, and `LocalBusiness` (plus a few common subtypes) —
+checking for each type's core required and recommended properties. This checks
+structured-data *completeness*, not Google's specific rich-result eligibility rules (which
+are Google's call and change independently of this tool).
+
+A site with no JSON-LD at all scores 60 (a nudge to add it, not a failure — structured data
+is optional but recommended). The per-site report's "Structured Data" section lists every
+detected type and what's missing from it; sites missing a *required* property for a
+recognized type also show up as an issue on the Site Audit page.
