@@ -57,6 +57,20 @@ CREATE TABLE IF NOT EXISTS backlink_snapshots (
 );
 """
 
+ADHOC_RUNS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS adhoc_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    domain TEXT NOT NULL,
+    url TEXT NOT NULL,
+    run_timestamp TEXT NOT NULL,
+    performance_score REAL,
+    seo_score REAL NOT NULL,
+    ai_readiness_score REAL NOT NULL,
+    broken_link_count INTEGER NOT NULL,
+    result_json TEXT NOT NULL
+);
+"""
+
 
 def init_db(db_path: str) -> None:
     conn = sqlite3.connect(db_path, timeout=10)
@@ -66,6 +80,7 @@ def init_db(db_path: str) -> None:
         conn.execute(KEYWORD_RANKS_SCHEMA)
         conn.execute(KEYWORD_GAPS_SCHEMA)
         conn.execute(BACKLINK_SNAPSHOTS_SCHEMA)
+        conn.execute(ADHOC_RUNS_SCHEMA)
         # Must run before any DML on this connection -- PRAGMA journal_mode
         # can't change mid-transaction, so it stays first if this function grows later.
         conn.execute("PRAGMA journal_mode=WAL")
@@ -110,3 +125,28 @@ def get_history(db_path: str, domain: str, limit: int = 12) -> list[dict]:
     finally:
         conn.close()
     return [dict(row) for row in reversed(rows)]
+
+
+def insert_adhoc_run(
+    db_path: str,
+    domain: str,
+    url: str,
+    run_timestamp: str,
+    performance_score,
+    seo_score: float,
+    ai_readiness_score: float,
+    broken_link_count: int,
+    result_json: str,
+) -> int:
+    conn = sqlite3.connect(db_path, timeout=10)
+    try:
+        cur = conn.execute(
+            """INSERT INTO adhoc_runs
+               (domain, url, run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count, result_json)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (domain, url, run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count, result_json),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()

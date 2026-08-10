@@ -64,3 +64,12 @@ def test_init_db_creates_backlink_snapshots_table(tmp_path):
     tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     conn.close()
     assert "backlink_snapshots" in tables
+
+
+def test_init_db_creates_adhoc_runs_table(tmp_path):
+    db_path = str(tmp_path / "test7.db")
+    init_db(db_path)
+    conn = sqlite3.connect(db_path)
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    conn.close()
+    assert "adhoc_runs" in tables
