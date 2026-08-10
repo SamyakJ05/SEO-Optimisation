@@ -201,6 +201,14 @@ def test_score_overall_ignores_unrelated_keys():
     assert score_overall(scores) == 100.0
 
 
+def test_score_overall_includes_zero_scores_rather_than_treating_them_as_missing():
+    scores = {"performance": None, "seo": 0.0, "ai_readiness": 100.0, "ui_ux": 100.0, "policy": 100.0, "schema": 100.0}
+    # total_weight (performance excluded) = .25+.15+.15+.15+.10 = 0.80
+    # weighted_sum = .25*0 + .15*100 + .15*100 + .15*100 + .10*100 = 55.0
+    # 55.0 / 0.80 = 68.75 -> rounds to 68.8
+    assert score_overall(scores) == 68.8
+
+
 def test_build_site_report_includes_overall_score():
     site_cfg = {"domain": "example.com", "display_name": "Example", "banned_terms": []}
 
