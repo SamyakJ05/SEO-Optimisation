@@ -9,12 +9,13 @@ export default function ReportSections({ report }: Props) {
   return (
     <>
       <Card>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
           <div className="flex flex-col items-start gap-1"><span className="text-xs text-slate-500">Performance</span><Badge value={report.performance} /></div>
           <div className="flex flex-col items-start gap-1"><span className="text-xs text-slate-500">SEO</span><Badge value={report.seo} /></div>
           <div className="flex flex-col items-start gap-1"><span className="text-xs text-slate-500">AI Readiness</span><Badge value={report.ai_readiness} /></div>
           <div className="flex flex-col items-start gap-1"><span className="text-xs text-slate-500">UI/UX</span><Badge value={report.ui_ux} /></div>
           <div className="flex flex-col items-start gap-1"><span className="text-xs text-slate-500">Policy</span><Badge value={report.policy} /></div>
+          <div className="flex flex-col items-start gap-1"><span className="text-xs text-slate-500">Schema</span><Badge value={report.schema} /></div>
         </div>
       </Card>
 
@@ -59,6 +60,37 @@ export default function ReportSections({ report }: Props) {
             </tbody>
           </table>
         </div>
+      </Card>
+
+      <Card>
+        <h2 className="mb-3 text-lg font-semibold text-slate-900">Structured Data</h2>
+        {report.schema_result?.entities?.length ? (
+          <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
+                <tr>
+                  <th className="px-3 py-2 text-left">Type</th>
+                  <th className="px-3 py-2 text-left">Missing required</th>
+                  <th className="px-3 py-2 text-left">Missing recommended</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {report.schema_result.entities.map((entity: any, i: number) => (
+                  <tr key={i} className="hover:bg-slate-50">
+                    <td className="px-3 py-2">
+                      {Array.isArray(entity.type) ? entity.type.join(', ') : (entity.type ?? 'Unrecognized')}
+                      {!entity.recognized && <span className="ml-2 text-xs italic text-slate-400">(unrecognized type)</span>}
+                    </td>
+                    <td className="px-3 py-2 text-red-700">{entity.missing_required?.join(', ') || '—'}</td>
+                    <td className="px-3 py-2 text-amber-700">{entity.missing_recommended?.join(', ') || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-sm italic text-slate-400">No structured data (JSON-LD) found on this site.</p>
+        )}
       </Card>
 
       <Card>
