@@ -27,7 +27,7 @@ export default function Overview() {
     return bv - av
   })
 
-  const sortKeys: SortKey[] = ['domain', 'performance', 'seo', 'ai_readiness', 'ui_ux', 'policy']
+  const sortKeys: SortKey[] = ['domain', 'performance', 'seo', 'ai_readiness', 'ui_ux', 'policy', 'schema']
 
   return (
     <div>
@@ -59,6 +59,7 @@ export default function Overview() {
                 <div className="flex items-center justify-between text-sm"><span className="text-slate-600">AI Readiness</span><Badge value={site.scores.ai_readiness} /></div>
                 <div className="flex items-center justify-between text-sm"><span className="text-slate-600">UI/UX</span><Badge value={site.scores.ui_ux} /></div>
                 <div className="flex items-center justify-between text-sm"><span className="text-slate-600">Policy</span><Badge value={site.scores.policy} /></div>
+                <div className="flex items-center justify-between text-sm"><span className="text-slate-600">Schema</span><Badge value={site.scores.schema} /></div>
               </div>
               {site.run_timestamp ? (
                 <p className="mt-3 text-xs text-slate-400">Last run: {site.run_timestamp}</p>
