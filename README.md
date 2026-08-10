@@ -202,3 +202,26 @@ A site with no JSON-LD at all scores 60 (a nudge to add it, not a failure — st
 is optional but recommended). The per-site report's "Structured Data" section lists every
 detected type and what's missing from it; sites missing a *required* property for a
 recognized type also show up as an issue on the Site Audit page.
+
+## Overall health score
+
+Every audit also computes a single **Overall** score (0-100) summarizing the 6 per-category
+scores above, shown prominently on both the Overview page and each site's report:
+
+| Category | Weight |
+|---|---|
+| SEO | 25% |
+| Performance | 20% |
+| Policy | 15% |
+| AI Readiness | 15% |
+| UI/UX | 15% |
+| Schema | 10% |
+
+If Performance is unavailable (no `PAGESPEED_API_KEY` configured), the weighted average is
+computed over the remaining 5 categories with their weights renormalized to sum to 100% — a
+site is never penalized for a score this tool wasn't configured to compute.
+
+**This is not a Google ranking signal or a prediction of search performance.** It's a
+prioritization aid to help you see, at a glance, which of your sites need attention most —
+the individual findings on each category matter more than the single number. Overview sorts
+by Overall by default.
