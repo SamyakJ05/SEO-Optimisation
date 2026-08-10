@@ -61,8 +61,8 @@ def check_schema_entities(entities: list[dict]) -> list[dict]:
         entity_type = entity["type"]
         recognized_name = None
         if isinstance(entity_type, list):
-            recognized_name = next((t for t in entity_type if t in SCHEMA_REQUIREMENTS), None)
-        elif entity_type in SCHEMA_REQUIREMENTS:
+            recognized_name = next((t for t in entity_type if isinstance(t, str) and t in SCHEMA_REQUIREMENTS), None)
+        elif isinstance(entity_type, str) and entity_type in SCHEMA_REQUIREMENTS:
             recognized_name = entity_type
 
         if recognized_name is None:

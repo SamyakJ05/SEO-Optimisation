@@ -269,3 +269,29 @@ def test_list_all_issues_includes_schema_missing_required(tmp_path):
     assert schema_issues[0]["severity"] == "important"
     assert "Article" in schema_issues[0]["detail"]
     assert "datePublished" in schema_issues[0]["detail"]
+
+
+def test_list_all_issues_handles_entity_missing_the_missing_required_key_entirely(tmp_path):
+    db_path = str(tmp_path / "audit_history.db")
+    conn = sqlite3.connect(db_path)
+    conn.execute(SCHEMA)
+    result = {
+        "performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0, "schema": 90.0,
+        "seo_data": {}, "broken_links": [], "ai_result": {}, "policy_matches": [],
+        "perf_result": None, "gsc_result": None,
+        "schema_result": {"entities": [
+            {"type": "SomeUnknownType", "recognized": False},
+        ]},
+    }
+    conn.execute(
+        "INSERT INTO audit_runs (domain, run_timestamp, performance_score, seo_score, "
+        "ai_readiness_score, broken_link_count, result_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("flagged.com", "2026-08-09T00:00:00", None, 90.0, 100.0, 0, json.dumps(result)),
+    )
+    conn.commit()
+    conn.close()
+
+    # Must not raise even though this entity dict has no "missing_required" key at all.
+    issues = list_all_issues(db_path, [{"domain": "flagged.com", "display_name": "Flagged Co"}])
+
+    assert not any(i["type"] == "schema_missing_required" for i in issues)

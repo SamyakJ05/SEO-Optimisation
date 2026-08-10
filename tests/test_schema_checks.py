@@ -105,3 +105,37 @@ def test_score_schema_deducts_for_missing_required_and_recommended():
 def test_score_schema_floors_at_zero():
     json_ld = [{"raw": "...", "error": None, "parsed": {"@type": "Product", "name": "x"}} for _ in range(10)]
     assert score_schema(json_ld) == 0.0
+
+
+def test_check_schema_entities_handles_non_string_type_without_crashing():
+    entities = [{"type": {"foo": "bar"}, "properties": {}}]
+    result = check_schema_entities(entities)
+    assert result == [{"type": {"foo": "bar"}, "recognized": False, "missing_required": [], "missing_recommended": []}]
+
+
+def test_check_schema_entities_handles_list_type_with_non_string_element():
+    entities = [{"type": [{"foo": "bar"}, "Product"], "properties": {"name": "Widget"}}]
+    result = check_schema_entities(entities)
+    assert result[0]["recognized"] is True
+    assert result[0]["missing_required"] == []
+
+
+def test_check_schema_entities_empty_type_list_is_unrecognized():
+    entities = [{"type": [], "properties": {}}]
+    result = check_schema_entities(entities)
+    assert result == [{"type": [], "recognized": False, "missing_required": [], "missing_recommended": []}]
+
+
+def test_score_schema_handles_non_string_type_without_crashing():
+    json_ld = [{"raw": "...", "error": None, "parsed": {"@type": {"foo": "bar"}, "name": "x"}}]
+    # Unrecognized-type deduction (-10) applies; the key point is this does not raise.
+    assert score_schema(json_ld) == 90.0
+
+
+def test_score_schema_handles_one_valid_entity_and_one_parse_error_on_same_page():
+    json_ld = [
+        {"raw": "...", "error": None, "parsed": {"@type": "Organization", "name": "Acme", "url": "https://acme.com", "logo": "x", "sameAs": [], "contactPoint": {}}},
+        {"raw": "bad", "error": "Expecting value", "parsed": None},
+    ]
+    # Complete Organization (0 deduction) + one parse-error block (-15).
+    assert score_schema(json_ld) == 85.0
