@@ -21,7 +21,7 @@ def list_sites_with_latest_scores(db_path: str, sites_config: list[dict]) -> lis
                     "domain": domain,
                     "display_name": site.get("display_name", domain),
                     "run_timestamp": None,
-                    "scores": {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None},
+                    "scores": {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None, "schema": None},
                     "broken_link_count": None,
                 })
                 continue
@@ -36,6 +36,7 @@ def list_sites_with_latest_scores(db_path: str, sites_config: list[dict]) -> lis
                     "ai_readiness": row["ai_readiness_score"],
                     "ui_ux": parsed.get("ui_ux"),
                     "policy": parsed.get("policy"),
+                    "schema": parsed.get("schema"),
                 },
                 "broken_link_count": row["broken_link_count"],
             })
@@ -110,6 +111,16 @@ def list_all_issues(db_path: str, sites_config: list[dict]) -> list[dict]:
                     "severity": "important",
                     "detail": f"page is a JS shell (raw/rendered ratio {ratio * 100:.1f}%)",
                 })
+            for finding in parsed.get("schema_result", {}).get("entities", []):
+                if finding.get("missing_required"):
+                    missing = finding["missing_required"]
+                    plural = "y" if len(missing) == 1 else "ies"
+                    issues.append({
+                        "domain": domain,
+                        "type": "schema_missing_required",
+                        "severity": "important",
+                        "detail": f"{finding.get('type')} missing required propert{plural}: {', '.join(missing)}",
+                    })
         return issues
     finally:
         conn.close()

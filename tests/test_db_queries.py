@@ -51,12 +51,15 @@ def test_list_sites_with_latest_scores_includes_unaudited_sites(seeded_db):
     audited = next(r for r in result if r["domain"] == "audited.com")
     assert audited["display_name"] == "Audited Co"
     assert audited["run_timestamp"] == "2026-08-09T00:00:00"
-    assert audited["scores"] == {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0}
+    # seeded_db's stored result_json predates the "schema" field (a realistic
+    # scenario for any row persisted before this feature shipped) -- confirms
+    # parsed.get("schema") degrades gracefully to None rather than KeyError.
+    assert audited["scores"] == {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0, "schema": None}
     assert audited["broken_link_count"] == 2
 
     unaudited = next(r for r in result if r["domain"] == "unaudited.com")
     assert unaudited["run_timestamp"] is None
-    assert unaudited["scores"] == {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None}
+    assert unaudited["scores"] == {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None, "schema": None}
     assert unaudited["broken_link_count"] is None
 
 
@@ -214,3 +217,55 @@ def test_list_adhoc_history_respects_limit(adhoc_db):
     history = list_adhoc_history(adhoc_db, limit=3)
 
     assert len(history) == 3
+
+
+def test_list_sites_with_latest_scores_includes_schema_when_present(tmp_path):
+    db_path = str(tmp_path / "audit_history.db")
+    conn = sqlite3.connect(db_path)
+    conn.execute(SCHEMA)
+    result = {
+        "performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0, "schema": 85.0,
+        "seo_data": {}, "broken_links": [], "ai_result": {}, "policy_matches": [],
+        "perf_result": None, "gsc_result": None, "schema_result": {"entities": []},
+    }
+    conn.execute(
+        "INSERT INTO audit_runs (domain, run_timestamp, performance_score, seo_score, "
+        "ai_readiness_score, broken_link_count, result_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("audited.com", "2026-08-09T00:00:00", None, 90.0, 100.0, 2, json.dumps(result)),
+    )
+    conn.commit()
+    conn.close()
+
+    results = list_sites_with_latest_scores(db_path, [{"domain": "audited.com", "display_name": "Audited Co"}])
+
+    assert results[0]["scores"]["schema"] == 85.0
+
+
+def test_list_all_issues_includes_schema_missing_required(tmp_path):
+    db_path = str(tmp_path / "audit_history.db")
+    conn = sqlite3.connect(db_path)
+    conn.execute(SCHEMA)
+    result = {
+        "performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 95.0, "policy": 100.0, "schema": 70.0,
+        "seo_data": {}, "broken_links": [], "ai_result": {}, "policy_matches": [],
+        "perf_result": None, "gsc_result": None,
+        "schema_result": {"entities": [
+            {"type": "Article", "recognized": True, "missing_required": ["datePublished"], "missing_recommended": []},
+            {"type": "WebSite", "recognized": True, "missing_required": [], "missing_recommended": ["potentialAction"]},
+        ]},
+    }
+    conn.execute(
+        "INSERT INTO audit_runs (domain, run_timestamp, performance_score, seo_score, "
+        "ai_readiness_score, broken_link_count, result_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("flagged.com", "2026-08-09T00:00:00", None, 90.0, 100.0, 0, json.dumps(result)),
+    )
+    conn.commit()
+    conn.close()
+
+    issues = list_all_issues(db_path, [{"domain": "flagged.com", "display_name": "Flagged Co"}])
+
+    schema_issues = [i for i in issues if i["type"] == "schema_missing_required"]
+    assert len(schema_issues) == 1
+    assert schema_issues[0]["severity"] == "important"
+    assert "Article" in schema_issues[0]["detail"]
+    assert "datePublished" in schema_issues[0]["detail"]
