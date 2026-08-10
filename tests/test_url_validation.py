@@ -145,3 +145,24 @@ def test_normalizes_unicode_dot_equivalents_in_normal_domain_without_breaking_it
     with patch("src.url_validation.socket.getaddrinfo", return_value=[(2, 1, 6, '', ('93.184.216.34', 0))]):
         result = validate_public_url("example．com")
     assert result == "https://example.com"
+
+
+def test_rejects_soft_hyphen_disguised_octal_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("01\xad77.0.0.1")
+
+
+def test_rejects_variation_selector_disguised_octal_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("0177︀.0.0.1")
+
+
+def test_rejects_zero_width_space_disguised_octal_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("0177​.0.0.1")
+
+
+def test_normalizes_idn_domain_without_breaking_it():
+    with patch("src.url_validation.socket.getaddrinfo", return_value=[(2, 1, 6, '', ('93.184.216.34', 0))]):
+        result = validate_public_url("münchen.de")
+    assert result == "https://münchen.de"

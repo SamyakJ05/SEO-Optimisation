@@ -10,8 +10,9 @@ single-owner tool, not oversights."""
 import ipaddress
 import re
 import socket
-import unicodedata
 from urllib.parse import urlparse, urlunparse
+
+import idna
 
 ALLOWED_SCHEMES = ("http", "https")
 _BARE_SCHEME_RE = re.compile(r'^([a-zA-Z][a-zA-Z0-9+.\-]*):(?!\d)')
@@ -27,29 +28,27 @@ _BARE_SCHEME_RE = re.compile(r'^([a-zA-Z][a-zA-Z0-9+.\-]*):(?!\d)')
 # than socket.getaddrinfo does -- confirmed via live reproduction, not
 # theoretical.
 _AMBIGUOUS_NUMERIC_HOST_RE = re.compile(r'^(0x[0-9a-fA-F]+|[0-9]+)(\.(0x[0-9a-fA-F]+|[0-9]+)){0,3}$')
-# Unicode characters WHATWG URL host parsing treats as equivalent to ASCII
-# '.' when splitting a hostname into labels -- browsers fold these before
-# IPv4-literal detection, so this validator must too, or a Unicode-disguised
-# host (e.g. using IDEOGRAPHIC FULL STOP instead of '.') slips past the
-# ambiguous-numeric-host check above while still being parsed as a dotted
-# quad by the actual fetch.
-_DOT_EQUIVALENTS = str.maketrans({
-    "。": ".",  # IDEOGRAPHIC FULL STOP
-    "．": ".",  # FULLWIDTH FULL STOP
-    "｡": ".",  # HALFWIDTH IDEOGRAPHIC FULL STOP
-})
 
 
 def _normalize_hostname(hostname: str) -> str:
-    """Mirrors the subset of WHATWG URL host normalization relevant to
-    spotting disguised numeric IPv4 literals: folds dot-equivalent Unicode
-    characters to ASCII '.', then applies NFKC to fold fullwidth/compatibility
-    digit forms (e.g. U+FF10 FULLWIDTH DIGIT ZERO) to plain ASCII digits --
-    the same normalization a browser's host parser performs before IPv4
-    detection, so this check and the eventual fetch agree on what the
-    hostname actually is."""
-    folded = hostname.translate(_DOT_EQUIVALENTS)
-    return unicodedata.normalize("NFKC", folded)
+    """Applies the real WHATWG/UTS46 host-normalization algorithm (via the
+    `idna` library, not a hand-rolled subset) so this check and the eventual
+    browser-driven fetch (Playwright/Chromium) agree on what a hostname
+    actually is. Two hand-rolled attempts at this (Unicode dot-equivalent
+    folding, then adding NFKC digit folding) each closed the specific bypass
+    forms they were written for while leaving others open (UTS46's "ignored"
+    code points -- e.g. soft hyphen, variation selectors -- which get deleted
+    by real UTS46 processing but survive NFKC untouched) -- delegating to a
+    spec-compliant implementation closes the whole mechanism instead of
+    playing whack-a-mole with individual characters."""
+    try:
+        return idna.uts46_remap(hostname, std3_rules=False, transitional=False)
+    except idna.IDNAError:
+        # A hostname the real normalization algorithm itself rejects as
+        # malformed is not a hostname a browser would successfully resolve
+        # either -- fall through with it unchanged; downstream DNS
+        # resolution will fail closed on it just as it would today.
+        return hostname
 
 
 def _rebuild_url_with_host(parsed, new_host: str) -> str:
