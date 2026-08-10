@@ -110,6 +110,12 @@ def test_check_write_access_passes_for_writable_tmp_dir(tmp_path, monkeypatch):
     assert result["status"] == "pass"
 
 
+def test_check_write_access_passes_for_nested_nonexistent_out_dir(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = _check_write_access(str(tmp_path / "reports" / "subdir" / "deeper"))
+    assert result["status"] == "pass"
+
+
 def test_pagespeed_api_key_warns_when_unset(monkeypatch):
     monkeypatch.delenv("PAGESPEED_API_KEY", raising=False)
     result = _check_pagespeed_api_key()

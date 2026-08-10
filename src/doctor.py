@@ -76,7 +76,12 @@ def _check_sites_config(sites_path: str) -> dict:
 
 def _check_write_access(out_dir: str) -> dict:
     cwd_writable = os.access(".", os.W_OK)
-    out_parent = out_dir if os.path.isdir(out_dir) else (os.path.dirname(os.path.abspath(out_dir)) or ".")
+    out_parent = os.path.abspath(out_dir)
+    while not os.path.isdir(out_parent):
+        parent = os.path.dirname(out_parent)
+        if parent == out_parent:
+            break
+        out_parent = parent
     out_writable = os.access(out_parent, os.W_OK)
     if cwd_writable and out_writable:
         return {"name": "Write access", "status": "pass", "message": f"current directory, {out_dir}"}
