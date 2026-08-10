@@ -171,3 +171,18 @@ Each run is manually triggered from that page and shows an estimated cost before
 confirm — this integration never runs automatically (no scheduler support, by design,
 since it costs money per call). Cost estimates are approximate; DataForSEO's actual
 per-call pricing depends on your account tier.
+
+## Ad-hoc website scoring
+
+The web dashboard's "Score a Site" page runs the same full audit as your configured
+sites — multi-page crawl, SEO/AI-readiness/UI-UX/policy scoring, PageSpeed and Search
+Console checks where configured — against any URL you type in, without adding it to
+`config/sites.yaml` first. Results are saved separately from your configured sites'
+history (a small "recently scored" list on the page itself) and never appear on
+Overview, Trends, or the static `dashboard.html` — they're a one-off lookup tool, not
+tracked over time.
+
+Only `http`/`https` URLs are accepted, and the target's resolved IP is checked against
+private/loopback/link-local/reserved ranges before any request is made (basic SSRF
+protection, since this feature fetches whatever URL you give it). Like the "Run Audit"
+button, only one audit — scheduled, manual, or ad-hoc — can run at a time.
