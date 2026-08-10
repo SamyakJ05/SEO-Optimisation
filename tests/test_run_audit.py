@@ -2,6 +2,8 @@ import json
 import sys
 from unittest.mock import patch
 
+import pytest
+
 import run_audit
 from run_audit import audit_one_site, build_result_json, filter_sites_by_domain
 
@@ -114,3 +116,87 @@ def test_main_renders_dashboard_when_no_domain_filter(tmp_path, monkeypatch):
     run_audit.main()
 
     assert len(render_calls) == 1
+
+
+def test_main_adhoc_url_builds_synthetic_site_cfg_and_calls_audit_one_site(tmp_path, monkeypatch):
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text("sites: []\n")
+    out_dir = tmp_path / "out"
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", [
+        "run_audit.py", "--sites", str(sites_yaml), "--out", str(out_dir),
+        "--adhoc-url", "example.com",
+    ])
+    monkeypatch.setattr(run_audit, "validate_public_url", lambda u: "https://example.com")
+
+    captured_cfg = {}
+
+    def fake_audit_one_site(site_cfg):
+        captured_cfg.update(site_cfg)
+        return {
+            "domain": "example.com", "display_name": "example.com",
+            "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0},
+            "broken_link_count": 0, "pages_crawled": 1, "seo_data": {}, "broken_links": [],
+            "ai_result": {}, "policy_matches": [], "perf_result": None, "gsc_result": None,
+        }
+
+    monkeypatch.setattr(run_audit, "audit_one_site", fake_audit_one_site)
+    render_calls = []
+    monkeypatch.setattr(run_audit, "render_dashboard", lambda *a, **k: render_calls.append(a))
+    insert_calls = []
+    monkeypatch.setattr(run_audit, "insert_adhoc_run", lambda *a, **k: insert_calls.append((a, k)) or 1)
+    insert_run_calls = []
+    monkeypatch.setattr(run_audit, "insert_run", lambda *a, **k: insert_run_calls.append((a, k)) or 1)
+
+    run_audit.main()
+
+    assert captured_cfg["domain"] == "example.com"
+    assert captured_cfg["display_name"] == "example.com"
+    assert captured_cfg["extra_paths"] == []
+    assert captured_cfg["banned_terms"] == []
+    assert captured_cfg["max_pages"] == 5
+
+    assert len(insert_calls) == 1
+    assert insert_run_calls == []
+    assert render_calls == []
+
+
+def test_main_adhoc_url_invalid_url_exits_nonzero(tmp_path, monkeypatch, capsys):
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text("sites: []\n")
+    out_dir = tmp_path / "out"
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", [
+        "run_audit.py", "--sites", str(sites_yaml), "--out", str(out_dir),
+        "--adhoc-url", "ftp://example.com",
+    ])
+
+    def raise_invalid(u):
+        raise ValueError("Unsupported URL scheme: 'ftp'. Only http and https are allowed.")
+    monkeypatch.setattr(run_audit, "validate_public_url", raise_invalid)
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_audit.main()
+
+    assert exc_info.value.code != 0
+
+
+def test_main_adhoc_url_audit_failure_exits_nonzero(tmp_path, monkeypatch):
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text("sites: []\n")
+    out_dir = tmp_path / "out"
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", [
+        "run_audit.py", "--sites", str(sites_yaml), "--out", str(out_dir),
+        "--adhoc-url", "example.com",
+    ])
+    monkeypatch.setattr(run_audit, "validate_public_url", lambda u: "https://example.com")
+    monkeypatch.setattr(run_audit, "audit_one_site", lambda site_cfg: None)
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_audit.main()
+
+    assert exc_info.value.code != 0

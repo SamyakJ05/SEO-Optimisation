@@ -6,18 +6,20 @@ import json
 import logging
 import os
 import sys
+from urllib.parse import urlparse
 
 import yaml
 from bs4 import BeautifulSoup
 
 from src.ai_readiness import analyze_js_shell, parse_robots_for_ai_crawlers, validate_sitemap
 from src.crawler import crawl_site
-from src.db import init_db, insert_run
+from src.db import init_db, insert_adhoc_run, insert_run
 from src.performance import run_performance_checks
 from src.policy_checks import check_banned_terms
 from src.report import build_site_report, render_dashboard
 from src.search_console import run_search_console_checks
 from src.seo_checks import check_broken_links, extract_seo_data
+from src.url_validation import validate_public_url
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("run_audit")
@@ -101,7 +103,47 @@ def main():
     parser.add_argument("--sites", required=True, help="Path to sites YAML config")
     parser.add_argument("--out", default="reports", help="Output directory for dashboard.html")
     parser.add_argument("--domain", default=None, help="Audit only this one domain from the config, instead of every configured site")
+    parser.add_argument("--adhoc-url", default=None, help="Audit a single arbitrary URL not in the sites config; writes to adhoc_runs instead of audit_runs, never touches the dashboard")
     args = parser.parse_args()
+
+    if args.adhoc_url:
+        try:
+            validated_url = validate_public_url(args.adhoc_url)
+        except ValueError as exc:
+            logger.error("Invalid --adhoc-url: %s", exc)
+            sys.exit(1)
+
+        hostname = urlparse(validated_url).hostname
+        site_cfg = {"domain": hostname, "display_name": hostname, "extra_paths": [], "banned_terms": [], "max_pages": 5}
+
+        db_path = "audit_history.db"
+        init_db(db_path)
+
+        run_timestamp = datetime.datetime.now().isoformat(timespec="seconds")
+        logger.info("Auditing (ad-hoc) %s", hostname)
+        report = audit_one_site(site_cfg)
+        if report is None:
+            logger.error("Ad-hoc audit failed for %s", hostname)
+            sys.exit(1)
+
+        insert_adhoc_run(
+            db_path,
+            domain=report["domain"],
+            url=validated_url,
+            run_timestamp=run_timestamp,
+            performance_score=report["scores"]["performance"],
+            seo_score=report["scores"]["seo"],
+            ai_readiness_score=report["scores"]["ai_readiness"],
+            broken_link_count=report["broken_link_count"],
+            result_json=build_result_json(report),
+        )
+
+        s = report["scores"]
+        fmt = lambda v: "N/A" if v is None else f"{v:.0f}"
+        print(f"\n{'Domain':<30}{'Perf':<8}{'SEO':<8}{'AI':<8}{'UI/UX':<8}{'Policy':<8}{'Broken':<8}")
+        print(f"{report['domain']:<30}{fmt(s['performance']):<8}{fmt(s['seo']):<8}{fmt(s['ai_readiness']):<8}"
+              f"{fmt(s['ui_ux']):<8}{fmt(s['policy']):<8}{report['broken_link_count']:<8}")
+        return
 
     with open(args.sites) as f:
         config = yaml.safe_load(f)
