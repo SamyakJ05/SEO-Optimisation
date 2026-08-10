@@ -11,7 +11,7 @@ type SortKey = keyof SiteSummary['scores'] | 'domain'
 export default function Overview() {
   const [sites, setSites] = useState<SiteSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [sortKey, setSortKey] = useState<SortKey>('domain')
+  const [sortKey, setSortKey] = useState<SortKey>('overall')
 
   useEffect(() => {
     listSites().then(setSites).catch((e) => setError(e.message))
@@ -27,7 +27,7 @@ export default function Overview() {
     return bv - av
   })
 
-  const sortKeys: SortKey[] = ['domain', 'performance', 'seo', 'ai_readiness', 'ui_ux', 'policy', 'schema']
+  const sortKeys: SortKey[] = ['overall', 'domain', 'performance', 'seo', 'ai_readiness', 'ui_ux', 'policy', 'schema']
 
   return (
     <div>
@@ -53,6 +53,10 @@ export default function Overview() {
             <Card className="transition hover:border-indigo-300 hover:shadow-md">
               <h2 className="text-base font-semibold text-slate-900">{site.display_name}</h2>
               <p className="mb-3 text-sm text-slate-500">{site.domain}</p>
+              <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-3">
+                <span className="text-sm font-semibold text-slate-700">Overall</span>
+                <Badge value={site.scores.overall} size="lg" />
+              </div>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-sm"><span className="text-slate-600">Performance</span><Badge value={site.scores.performance} /></div>
                 <div className="flex items-center justify-between text-sm"><span className="text-slate-600">SEO</span><Badge value={site.scores.seo} /></div>
