@@ -1,4 +1,4 @@
-from src.report import score_ai_readiness, build_site_report
+from src.report import build_site_report, score_ai_readiness, score_overall
 
 CLEAN_ROBOTS = {
     "GPTBot": "unmentioned",
@@ -175,3 +175,44 @@ def test_build_site_report_aggregates_schema_entities_across_pages():
     types_found = {e["type"] for e in report["schema_result"]["entities"]}
     assert types_found == {"BreadcrumbList", "FAQPage"}
     assert report["scores"]["schema"] == 100.0  # both pages' single entity fully satisfies its type
+
+
+def test_score_overall_weighted_average_with_all_scores_present():
+    scores = {"performance": 80.0, "seo": 90.0, "ai_readiness": 70.0, "ui_ux": 60.0, "policy": 100.0, "schema": 50.0}
+    # 0.25*90 + 0.20*80 + 0.15*100 + 0.15*70 + 0.15*60 + 0.10*50 = 78.0
+    assert score_overall(scores) == 78.0
+
+
+def test_score_overall_renormalizes_when_performance_missing():
+    scores = {"performance": None, "seo": 90.0, "ai_readiness": 70.0, "ui_ux": 60.0, "policy": 100.0, "schema": 50.0}
+    # total_weight = .25+.15+.15+.15+.10 = 0.80
+    # weighted_sum = .25*90 + .15*100 + .15*70 + .15*60 + .10*50 = 62.0
+    # 62.0 / 0.80 = 77.5
+    assert score_overall(scores) == 77.5
+
+
+def test_score_overall_returns_none_when_all_scores_missing():
+    scores = {"performance": None, "seo": None, "ai_readiness": None, "ui_ux": None, "policy": None, "schema": None}
+    assert score_overall(scores) is None
+
+
+def test_score_overall_ignores_unrelated_keys():
+    scores = {"performance": 100.0, "seo": 100.0, "ai_readiness": 100.0, "ui_ux": 100.0, "policy": 100.0, "schema": 100.0, "overall": 999.0}
+    assert score_overall(scores) == 100.0
+
+
+def test_build_site_report_includes_overall_score():
+    site_cfg = {"domain": "example.com", "display_name": "Example", "banned_terms": []}
+
+    report = build_site_report(
+        site_cfg, {}, [FULL_SEO_DATA], [NORMAL_JS_SHELL],
+        CLEAN_ROBOTS, {"valid": True, "url_count": 1, "error": None, "is_index": False},
+        [], [], None,
+    )
+
+    # FULL_SEO_DATA + CLEAN_ROBOTS + this sitemap + no banned_terms + no json_ld + no perf_result
+    # produces seo=100, ui_ux=100, ai_readiness=100, policy=100, schema=60, performance=None.
+    # total_weight (performance excluded) = .25+.15+.15+.15+.10 = 0.80
+    # weighted_sum = .25*100 + .15*100 + .15*100 + .15*100 + .10*60 = 76.0
+    # 76.0 / 0.80 = 95.0
+    assert report["scores"]["overall"] == 95.0

@@ -81,6 +81,25 @@ def score_policy(banned_term_matches: list[dict], banned_terms_configured: list[
     return max(0.0, round(score, 1))
 
 
+WEIGHTS = {
+    "seo": 0.25,
+    "performance": 0.20,
+    "policy": 0.15,
+    "ai_readiness": 0.15,
+    "ui_ux": 0.15,
+    "schema": 0.10,
+}
+
+
+def score_overall(scores: dict) -> float | None:
+    available = {k: v for k, v in scores.items() if k in WEIGHTS and v is not None}
+    if not available:
+        return None
+    total_weight = sum(WEIGHTS[k] for k in available)
+    weighted_sum = sum(WEIGHTS[k] * available[k] for k in available)
+    return round(weighted_sum / total_weight, 1)
+
+
 def build_site_report(
     site_cfg: dict,
     crawl_result: dict,
@@ -125,17 +144,20 @@ def build_site_report(
     policy_score = score_policy(unique_term_matches, site_cfg.get("banned_terms", []))
     broken_count = sum(1 for link in broken_links if link["broken"])
 
+    scores = {
+        "performance": perf_score,
+        "seo": seo_score,
+        "ai_readiness": ai_score,
+        "ui_ux": ui_ux_score,
+        "policy": policy_score,
+        "schema": schema_score,
+    }
+    scores["overall"] = score_overall(scores)
+
     return {
         "domain": site_cfg["domain"],
         "display_name": site_cfg.get("display_name", site_cfg["domain"]),
-        "scores": {
-            "performance": perf_score,
-            "seo": seo_score,
-            "ai_readiness": ai_score,
-            "ui_ux": ui_ux_score,
-            "policy": policy_score,
-            "schema": schema_score,
-        },
+        "scores": scores,
         "broken_link_count": broken_count,
         "pages_crawled": len(per_page_seo_data),
         "seo_data": per_page_seo_data[0] if per_page_seo_data else {},
