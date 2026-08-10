@@ -171,3 +171,28 @@ export async function runFlowB(domain: string): Promise<FlowBSnapshot> {
   }
   return resp.json()
 }
+
+export interface AdhocRun {
+  id: number
+  domain: string
+  url: string
+  run_timestamp: string
+  report: Record<string, any>
+}
+
+export function getAdhocHistory(): Promise<AdhocRun[]> {
+  return getJSON('/api/adhoc/history')
+}
+
+export async function startAdhocRun(url: string): Promise<{ run_id: string }> {
+  const resp = await fetch('/api/adhoc/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  })
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}))
+    throw new Error(body.detail || `start ad-hoc run failed: ${resp.status}`)
+  }
+  return resp.json()
+}
