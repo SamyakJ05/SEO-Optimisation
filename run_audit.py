@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup
 from src.ai_readiness import analyze_js_shell, parse_robots_for_ai_crawlers, validate_sitemap
 from src.crawler import crawl_site
 from src.db import init_db, insert_adhoc_run, insert_run
+from src.doctor import print_report, run_checks
 from src.performance import run_performance_checks
 from src.policy_checks import check_banned_terms
 from src.report import build_site_report, render_dashboard
@@ -105,7 +106,13 @@ def main():
     parser.add_argument("--out", default="reports", help="Output directory for dashboard.html")
     parser.add_argument("--domain", default=None, help="Audit only this one domain from the config, instead of every configured site")
     parser.add_argument("--adhoc-url", default=None, help="Audit a single arbitrary URL not in the sites config; writes to adhoc_runs instead of audit_runs, never touches the dashboard")
+    parser.add_argument("--doctor", action="store_true", help="Run environment pre-flight checks and exit (no audit is performed)")
     args = parser.parse_args()
+
+    if args.doctor:
+        checks = run_checks(args.sites, args.out)
+        ok = print_report(checks)
+        sys.exit(0 if ok else 1)
 
     if args.adhoc_url:
         try:

@@ -218,3 +218,47 @@ def test_build_result_json_includes_schema_result():
 
     assert parsed["schema_result"] == {"entities": []}
     assert parsed["schema"] == 85.0
+
+
+def test_main_doctor_flag_exits_zero_when_all_checks_pass(tmp_path, monkeypatch):
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text("sites:\n  - domain: example.com\n")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["run_audit.py", "--sites", str(sites_yaml), "--doctor"])
+    monkeypatch.setattr(run_audit, "run_checks", lambda *a, **k: [{"name": "A", "status": "pass", "message": "ok"}])
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_audit.main()
+
+    assert exc_info.value.code == 0
+
+
+def test_main_doctor_flag_exits_one_when_any_check_fails(tmp_path, monkeypatch):
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text("sites:\n  - domain: example.com\n")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["run_audit.py", "--sites", str(sites_yaml), "--doctor"])
+    monkeypatch.setattr(run_audit, "run_checks", lambda *a, **k: [{"name": "A", "status": "fail", "message": "broken"}])
+
+    with pytest.raises(SystemExit) as exc_info:
+        run_audit.main()
+
+    assert exc_info.value.code == 1
+
+
+def test_main_doctor_flag_does_not_run_an_audit(tmp_path, monkeypatch):
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text("sites:\n  - domain: example.com\n")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["run_audit.py", "--sites", str(sites_yaml), "--doctor"])
+    monkeypatch.setattr(run_audit, "run_checks", lambda *a, **k: [{"name": "A", "status": "pass", "message": "ok"}])
+    audit_calls = []
+    monkeypatch.setattr(run_audit, "audit_one_site", lambda site_cfg: audit_calls.append(site_cfg) or None)
+
+    with pytest.raises(SystemExit):
+        run_audit.main()
+
+    assert audit_calls == []
