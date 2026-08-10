@@ -66,3 +66,19 @@ def test_rejects_link_local_metadata_ip_target():
     with patch("src.url_validation.socket.getaddrinfo", return_value=[(2, 1, 6, '', ('169.254.169.254', 0))]):
         with pytest.raises(ValueError, match="internal/private"):
             validate_public_url("metadata.example.com")
+
+
+def test_accepts_bare_host_and_port_without_scheme():
+    with patch("src.url_validation.socket.getaddrinfo", return_value=[(2, 1, 6, '', ('93.184.216.34', 0))]):
+        result = validate_public_url("example.com:8080")
+    assert result == "https://example.com:8080"
+
+
+def test_rejects_javascript_scheme_without_slashes():
+    with pytest.raises(ValueError, match="Unsupported URL scheme: 'javascript'"):
+        validate_public_url("javascript:alert(1)")
+
+
+def test_rejects_localhost_with_port_as_localhost_not_scheme():
+    with pytest.raises(ValueError, match="Cannot audit localhost"):
+        validate_public_url("localhost:8080")

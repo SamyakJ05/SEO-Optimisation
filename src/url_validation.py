@@ -6,22 +6,31 @@ endpoints, admin panels on localhost). Does NOT defend against DNS rebinding
 an accepted limitation for this self-hosted, single-owner tool, not an
 oversight."""
 import ipaddress
+import re
 import socket
 from urllib.parse import urlparse
 
 ALLOWED_SCHEMES = ("http", "https")
+_BARE_SCHEME_RE = re.compile(r'^([a-zA-Z][a-zA-Z0-9+.\-]*):(?!\d)')
 
 
 def validate_public_url(raw_url: str) -> str:
     candidate = raw_url.strip()
-    parsed = urlparse(candidate)
 
-    # Validate scheme first (before prepending https)
-    if parsed.scheme and parsed.scheme not in ALLOWED_SCHEMES:
-        raise ValueError(f"Unsupported URL scheme: {parsed.scheme!r}. Only http and https are allowed.")
-
-    # Add https if no scheme was detected
-    if not parsed.scheme:
+    if "://" in candidate:
+        parsed = urlparse(candidate)
+        if parsed.scheme not in ALLOWED_SCHEMES:
+            raise ValueError(f"Unsupported URL scheme: {parsed.scheme!r}. Only http and https are allowed.")
+    else:
+        # No "scheme://" form present. A bare "host:port" (e.g. "example.com:8080")
+        # must NOT be misread as an unsupported scheme -- urlparse would otherwise
+        # parse "example.com:8080" as scheme="example.com". Only treat the part
+        # before a colon as an explicit (and here, disallowed) scheme when it's NOT
+        # immediately followed by a digit, which rules out the host:port shape while
+        # still catching javascript:/data:/mailto:-style scheme smuggling.
+        scheme_match = _BARE_SCHEME_RE.match(candidate)
+        if scheme_match and scheme_match.group(1).lower() not in ALLOWED_SCHEMES:
+            raise ValueError(f"Unsupported URL scheme: {scheme_match.group(1)!r}. Only http and https are allowed.")
         candidate = f"https://{candidate}"
         parsed = urlparse(candidate)
 
