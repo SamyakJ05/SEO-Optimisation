@@ -9,6 +9,10 @@ export default function ReportSections({ report }: Props) {
   return (
     <>
       <Card>
+        <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-4">
+          <span className="text-base font-semibold text-slate-700">Overall Health Score</span>
+          <Badge value={report.overall} size="lg" />
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
           <div className="flex flex-col items-start gap-1"><span className="text-xs text-slate-500">Performance</span><Badge value={report.performance} /></div>
           <div className="flex flex-col items-start gap-1"><span className="text-xs text-slate-500">SEO</span><Badge value={report.seo} /></div>
