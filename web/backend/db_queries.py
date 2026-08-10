@@ -113,3 +113,26 @@ def list_all_issues(db_path: str, sites_config: list[dict]) -> list[dict]:
         return issues
     finally:
         conn.close()
+
+
+def list_adhoc_history(db_path: str, limit: int = 20) -> list[dict]:
+    conn = sqlite3.connect(db_path, timeout=10)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            """SELECT id, domain, url, run_timestamp, result_json FROM adhoc_runs
+               ORDER BY run_timestamp DESC, id DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+        return [
+            {
+                "id": row["id"],
+                "domain": row["domain"],
+                "url": row["url"],
+                "run_timestamp": row["run_timestamp"],
+                "report": json.loads(row["result_json"]),
+            }
+            for row in rows
+        ]
+    finally:
+        conn.close()

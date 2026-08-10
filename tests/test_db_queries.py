@@ -141,3 +141,76 @@ def test_list_sites_with_latest_scores_uses_connect_timeout(seeded_db, monkeypat
     list_sites_with_latest_scores(seeded_db, [{"domain": "audited.com", "display_name": "Audited Co"}])
 
     assert calls[0].get("timeout") == 10
+
+
+ADHOC_SCHEMA = """
+CREATE TABLE adhoc_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    domain TEXT NOT NULL,
+    url TEXT NOT NULL,
+    run_timestamp TEXT NOT NULL,
+    performance_score REAL,
+    seo_score REAL NOT NULL,
+    ai_readiness_score REAL NOT NULL,
+    broken_link_count INTEGER NOT NULL,
+    result_json TEXT NOT NULL
+);
+"""
+
+
+@pytest.fixture
+def adhoc_db(tmp_path):
+    db_path = str(tmp_path / "adhoc_history.db")
+    conn = sqlite3.connect(db_path)
+    conn.execute(ADHOC_SCHEMA)
+    conn.commit()
+    conn.close()
+    return db_path
+
+
+def test_list_adhoc_history_empty(adhoc_db):
+    from web.backend.db_queries import list_adhoc_history
+    assert list_adhoc_history(adhoc_db) == []
+
+
+def test_list_adhoc_history_returns_newest_first_with_parsed_report(adhoc_db):
+    from web.backend.db_queries import list_adhoc_history
+    conn = sqlite3.connect(adhoc_db)
+    result = {"performance": None, "seo": 80.0, "ai_readiness": 90.0, "ui_ux": 70.0, "policy": 100.0}
+    conn.execute(
+        "INSERT INTO adhoc_runs (domain, url, run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count, result_json) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        ("old.com", "https://old.com", "2026-08-01T00:00:00", None, 80.0, 90.0, 0, json.dumps(result)),
+    )
+    conn.execute(
+        "INSERT INTO adhoc_runs (domain, url, run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count, result_json) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        ("new.com", "https://new.com", "2026-08-09T00:00:00", None, 80.0, 90.0, 0, json.dumps(result)),
+    )
+    conn.commit()
+    conn.close()
+
+    history = list_adhoc_history(adhoc_db)
+
+    assert len(history) == 2
+    assert history[0]["domain"] == "new.com"
+    assert history[1]["domain"] == "old.com"
+    assert history[0]["report"]["seo"] == 80.0
+
+
+def test_list_adhoc_history_respects_limit(adhoc_db):
+    from web.backend.db_queries import list_adhoc_history
+    conn = sqlite3.connect(adhoc_db)
+    result = {"performance": None, "seo": 80.0, "ai_readiness": 90.0, "ui_ux": 70.0, "policy": 100.0}
+    for i in range(5):
+        conn.execute(
+            "INSERT INTO adhoc_runs (domain, url, run_timestamp, performance_score, seo_score, ai_readiness_score, broken_link_count, result_json) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (f"site{i}.com", f"https://site{i}.com", f"2026-08-0{i+1}T00:00:00", None, 80.0, 90.0, 0, json.dumps(result)),
+        )
+    conn.commit()
+    conn.close()
+
+    history = list_adhoc_history(adhoc_db, limit=3)
+
+    assert len(history) == 3
