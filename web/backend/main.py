@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from src import dataforseo
 from src.db import init_db
+from src.url_validation import validate_public_url
 from web.backend import db_queries, flowb_config, flowb_queries, runs, schedule_queries, sites_config
 from web.backend.scheduler_loop import scheduler_loop
 
@@ -78,6 +79,28 @@ def api_stream_run(run_id: str):
             yield f"event: {event['event']}\ndata: {event['data']}\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+class AdhocRunRequest(BaseModel):
+    url: str
+
+
+@app.post("/api/adhoc/run")
+def api_adhoc_run(body: AdhocRunRequest):
+    try:
+        validated_url = validate_public_url(body.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    try:
+        run_id = runs.start_run(sites_path=SITES_CONFIG_PATH, out_dir="reports", cwd=REPO_ROOT, adhoc_url=validated_url)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc))
+    return {"run_id": run_id}
+
+
+@app.get("/api/adhoc/history")
+def api_adhoc_history():
+    return db_queries.list_adhoc_history(DB_PATH)
 
 
 class ScheduleUpdate(BaseModel):

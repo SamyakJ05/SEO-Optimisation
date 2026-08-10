@@ -348,3 +348,50 @@ def test_flow_b_run_handles_explicit_null_keywords_in_yaml(temp_env, monkeypatch
     resp = client.post("/api/flow-b/run/example.com", json={"confirm": True})
 
     assert resp.status_code == 200
+
+
+def test_adhoc_run_starts_and_returns_run_id(temp_env, monkeypatch):
+    monkeypatch.setattr(main_module, "validate_public_url", lambda u: "https://example.com")
+    monkeypatch.setattr(main_module.runs, "start_run", lambda **kwargs: "fake-run-id")
+    resp = client.post("/api/adhoc/run", json={"url": "example.com"})
+    assert resp.status_code == 200
+    assert resp.json() == {"run_id": "fake-run-id"}
+
+
+def test_adhoc_run_400_on_invalid_url(temp_env, monkeypatch):
+    def raise_invalid(u):
+        raise ValueError("Unsupported URL scheme: 'ftp'. Only http and https are allowed.")
+    monkeypatch.setattr(main_module, "validate_public_url", raise_invalid)
+    resp = client.post("/api/adhoc/run", json={"url": "ftp://example.com"})
+    assert resp.status_code == 400
+
+
+def test_adhoc_run_409_when_busy(temp_env, monkeypatch):
+    monkeypatch.setattr(main_module, "validate_public_url", lambda u: "https://example.com")
+    def raise_busy(**kwargs):
+        raise RuntimeError("A run is already in progress")
+    monkeypatch.setattr(main_module.runs, "start_run", raise_busy)
+    resp = client.post("/api/adhoc/run", json={"url": "example.com"})
+    assert resp.status_code == 409
+
+
+def test_adhoc_history_empty(temp_env):
+    resp = client.get("/api/adhoc/history")
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+def test_adhoc_history_returns_persisted_runs(temp_env):
+    from src.db import insert_adhoc_run
+    insert_adhoc_run(
+        temp_env, domain="example.com", url="https://example.com",
+        run_timestamp="2026-08-09T00:00:00", performance_score=None,
+        seo_score=90.0, ai_readiness_score=100.0, broken_link_count=0,
+        result_json='{"performance": null, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0}',
+    )
+    resp = client.get("/api/adhoc/history")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) == 1
+    assert data[0]["domain"] == "example.com"
+    assert data[0]["report"]["seo"] == 90.0

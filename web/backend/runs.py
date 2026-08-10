@@ -16,7 +16,7 @@ def is_busy() -> bool:
         return any(job["status"] == "running" for job in _jobs.values())
 
 
-def start_run(sites_path: str = "config/sites.yaml", out_dir: str = "reports", cwd: str | None = None, domain: str | None = None) -> str:
+def start_run(sites_path: str = "config/sites.yaml", out_dir: str = "reports", cwd: str | None = None, domain: str | None = None, adhoc_url: str | None = None) -> str:
     run_id = str(uuid.uuid4())
     with _lock:
         if any(job["status"] == "running" for job in _jobs.values()):
@@ -32,6 +32,8 @@ def start_run(sites_path: str = "config/sites.yaml", out_dir: str = "reports", c
     command = [sys.executable, "run_audit.py", "--sites", sites_path, "--out", out_dir]
     if domain:
         command += ["--domain", domain]
+    if adhoc_url:
+        command += ["--adhoc-url", adhoc_url]
 
     try:
         process = subprocess.Popen(
