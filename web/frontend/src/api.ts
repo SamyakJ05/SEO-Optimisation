@@ -5,6 +5,7 @@ export interface SiteScores {
   ui_ux: number | null
   policy: number | null
   schema: number | null
+  overall: number | null
 }
 
 export interface SiteSummary {
