@@ -5,6 +5,7 @@ import datetime
 from jinja2 import Environment, FileSystemLoader
 
 from src.db import get_history
+from src.schema_checks import check_schema_entities, extract_schema_entities, score_schema
 
 
 def score_performance(perf_result: dict | None) -> float | None:
@@ -97,12 +98,17 @@ def build_site_report(
 
     seo_scores = []
     ui_ux_scores = []
+    schema_scores = []
+    all_schema_entities = []
     for seo_data in per_page_seo_data:
         page_broken_links = [broken_by_url[u] for u in dict.fromkeys(seo_data["internal_links"]) if u in broken_by_url]
         seo_scores.append(score_seo(seo_data, page_broken_links))
         ui_ux_scores.append(score_ui_ux(seo_data))
+        schema_scores.append(score_schema(seo_data["json_ld"]))
+        all_schema_entities.extend(check_schema_entities(extract_schema_entities(seo_data["json_ld"])))
     seo_score = round(sum(seo_scores) / len(seo_scores), 1) if seo_scores else 0.0
     ui_ux_score = round(sum(ui_ux_scores) / len(ui_ux_scores), 1) if ui_ux_scores else 0.0
+    schema_score = round(sum(schema_scores) / len(schema_scores), 1) if schema_scores else 0.0
 
     is_js_shell = any(js["is_js_shell"] for js in per_page_js_shell)
     avg_ratio = (
@@ -128,6 +134,7 @@ def build_site_report(
             "ai_readiness": ai_score,
             "ui_ux": ui_ux_score,
             "policy": policy_score,
+            "schema": schema_score,
         },
         "broken_link_count": broken_count,
         "pages_crawled": len(per_page_seo_data),
@@ -136,6 +143,7 @@ def build_site_report(
         "ai_result": ai_result,
         "policy_matches": policy_matches,
         "perf_result": perf_result,
+        "schema_result": {"entities": all_schema_entities},
     }
 
 

@@ -126,3 +126,52 @@ def test_build_site_report_dedupes_policy_matches_by_term_for_scoring():
     assert report["scores"]["policy"] == 80.0
     # Both occurrences are still preserved in the report for display purposes.
     assert len(report["policy_matches"]) == 2
+
+
+def test_build_site_report_includes_schema_score_and_result():
+    site_cfg = {"domain": "example.com", "display_name": "Example", "banned_terms": []}
+    page_with_org = {
+        **FULL_SEO_DATA,
+        "json_ld": [{"raw": "...", "error": None, "parsed": {"@type": "Organization", "name": "Example", "url": "https://example.com"}}],
+    }
+
+    report = build_site_report(
+        site_cfg, {}, [page_with_org], [NORMAL_JS_SHELL],
+        CLEAN_ROBOTS, {"valid": True, "url_count": 1, "error": None, "is_index": False},
+        [], [], None,
+    )
+
+    assert report["scores"]["schema"] == 85.0  # Organization: required met, missing 3 recommended (-5 each)
+    assert report["schema_result"]["entities"] == [{
+        "type": "Organization", "recognized": True,
+        "missing_required": [], "missing_recommended": ["logo", "sameAs", "contactPoint"],
+    }]
+
+
+def test_build_site_report_schema_defaults_to_sixty_when_no_json_ld():
+    site_cfg = {"domain": "example.com", "display_name": "Example", "banned_terms": []}
+
+    report = build_site_report(
+        site_cfg, {}, [FULL_SEO_DATA], [NORMAL_JS_SHELL],
+        CLEAN_ROBOTS, {"valid": True, "url_count": 1, "error": None, "is_index": False},
+        [], [], None,
+    )
+
+    assert report["scores"]["schema"] == 60.0
+    assert report["schema_result"]["entities"] == []
+
+
+def test_build_site_report_aggregates_schema_entities_across_pages():
+    site_cfg = {"domain": "example.com", "display_name": "Example", "banned_terms": []}
+    page_a = {**FULL_SEO_DATA, "json_ld": [{"raw": "...", "error": None, "parsed": {"@type": "BreadcrumbList", "itemListElement": []}}]}
+    page_b = {**FULL_SEO_DATA, "json_ld": [{"raw": "...", "error": None, "parsed": {"@type": "FAQPage", "mainEntity": []}}]}
+
+    report = build_site_report(
+        site_cfg, {}, [page_a, page_b], [NORMAL_JS_SHELL, NORMAL_JS_SHELL],
+        CLEAN_ROBOTS, {"valid": True, "url_count": 1, "error": None, "is_index": False},
+        [], [], None,
+    )
+
+    types_found = {e["type"] for e in report["schema_result"]["entities"]}
+    assert types_found == {"BreadcrumbList", "FAQPage"}
+    assert report["scores"]["schema"] == 100.0  # both pages' single entity fully satisfies its type
