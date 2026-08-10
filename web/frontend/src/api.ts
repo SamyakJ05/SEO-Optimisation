@@ -4,6 +4,7 @@ export interface SiteScores {
   ai_readiness: number | null
   ui_ux: number | null
   policy: number | null
+  schema: number | null
 }
 
 export interface SiteSummary {
