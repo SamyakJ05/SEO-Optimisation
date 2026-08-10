@@ -141,8 +141,8 @@ def main():
 
         s = report["scores"]
         fmt = lambda v: "N/A" if v is None else f"{v:.0f}"
-        print(f"\n{'Domain':<30}{'Perf':<8}{'SEO':<8}{'AI':<8}{'UI/UX':<8}{'Policy':<8}{'Schema':<8}{'Broken':<8}")
-        print(f"{report['domain']:<30}{fmt(s['performance']):<8}{fmt(s['seo']):<8}{fmt(s['ai_readiness']):<8}"
+        print(f"\n{'Domain':<30}{'Overall':<8}{'Perf':<8}{'SEO':<8}{'AI':<8}{'UI/UX':<8}{'Policy':<8}{'Schema':<8}{'Broken':<8}")
+        print(f"{report['domain']:<30}{fmt(s['overall']):<8}{fmt(s['performance']):<8}{fmt(s['seo']):<8}{fmt(s['ai_readiness']):<8}"
               f"{fmt(s['ui_ux']):<8}{fmt(s['policy']):<8}{fmt(s['schema']):<8}{report['broken_link_count']:<8}")
         return
 
@@ -185,11 +185,11 @@ def main():
         render_dashboard(site_reports, db_path, "templates/dashboard.html.j2", output_path)
         dashboard_note = f"\nDashboard written to {output_path}"
 
-    print(f"\n{'Domain':<30}{'Perf':<8}{'SEO':<8}{'AI':<8}{'UI/UX':<8}{'Policy':<8}{'Schema':<8}{'Broken':<8}")
+    print(f"\n{'Domain':<30}{'Overall':<8}{'Perf':<8}{'SEO':<8}{'AI':<8}{'UI/UX':<8}{'Policy':<8}{'Schema':<8}{'Broken':<8}")
     for r in site_reports:
         s = r["scores"]
         fmt = lambda v: "N/A" if v is None else f"{v:.0f}"
-        print(f"{r['domain']:<30}{fmt(s['performance']):<8}{fmt(s['seo']):<8}{fmt(s['ai_readiness']):<8}"
+        print(f"{r['domain']:<30}{fmt(s['overall']):<8}{fmt(s['performance']):<8}{fmt(s['seo']):<8}{fmt(s['ai_readiness']):<8}"
               f"{fmt(s['ui_ux']):<8}{fmt(s['policy']):<8}{fmt(s['schema']):<8}{r['broken_link_count']:<8}")
     print(dashboard_note)
 

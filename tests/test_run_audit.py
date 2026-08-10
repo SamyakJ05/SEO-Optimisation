@@ -137,7 +137,7 @@ def test_main_adhoc_url_builds_synthetic_site_cfg_and_calls_audit_one_site(tmp_p
         captured_cfg.update(site_cfg)
         return {
             "domain": "example.com", "display_name": "example.com",
-            "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0, "schema": 100.0},
+            "scores": {"performance": None, "seo": 90.0, "ai_readiness": 100.0, "ui_ux": 85.0, "policy": 100.0, "schema": 100.0, "overall": 94.0},
             "broken_link_count": 0, "pages_crawled": 1, "seo_data": {}, "broken_links": [],
             "ai_result": {}, "policy_matches": [], "perf_result": None, "gsc_result": None,
             "schema_result": {"entities": []},
