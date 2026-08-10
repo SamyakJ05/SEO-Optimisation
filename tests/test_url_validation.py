@@ -82,3 +82,42 @@ def test_rejects_javascript_scheme_without_slashes():
 def test_rejects_localhost_with_port_as_localhost_not_scheme():
     with pytest.raises(ValueError, match="Cannot audit localhost"):
         validate_public_url("localhost:8080")
+
+
+def test_rejects_octal_ipv4_disguised_as_public():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("0177.0.0.1")
+
+
+def test_rejects_leading_zero_octet_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("012.0.0.1")
+
+
+def test_rejects_hex_octet_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("0x7f.0.0.1")
+
+
+def test_rejects_decimal_integer_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("2130706433")
+
+
+def test_rejects_shortened_dotted_ipv4():
+    with pytest.raises(ValueError, match="Ambiguous or non-canonical"):
+        validate_public_url("127.1")
+
+
+def test_accepts_canonical_dotted_quad_ipv4_and_still_checks_it():
+    # A normal, canonical IPv4 literal must still pass through to the
+    # private/loopback/etc. check rather than being blocked by the new
+    # ambiguous-format guard (which should only reject NON-canonical forms).
+    with patch("src.url_validation.socket.getaddrinfo", return_value=[(2, 1, 6, '', ('93.184.216.34', 0))]):
+        result = validate_public_url("93.184.216.34")
+    assert result == "https://93.184.216.34"
+
+
+def test_rejects_canonical_private_ipv4_via_normal_path():
+    with pytest.raises(ValueError, match="internal/private"):
+        validate_public_url("192.168.1.1")

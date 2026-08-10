@@ -147,3 +147,18 @@ def test_start_run_omits_domain_flag_when_not_provided(monkeypatch):
 
     args, kwargs = mock_popen.call_args
     assert args[0] == [sys.executable, "run_audit.py", "--sites", "config/sites.yaml", "--out", "reports"]
+
+
+def test_start_run_includes_adhoc_url_flag_when_provided(monkeypatch):
+    mock_process = MagicMock()
+    mock_process.stdout = iter([])
+    mock_process.returncode = 0
+    mock_popen = MagicMock(return_value=mock_process)
+    monkeypatch.setattr(runs.subprocess, "Popen", mock_popen)
+    mock_thread = MagicMock()
+    monkeypatch.setattr(runs.threading, "Thread", MagicMock(return_value=mock_thread))
+
+    runs.start_run(sites_path="config/sites.yaml", out_dir="reports", cwd="/repo", adhoc_url="https://example.com")
+
+    args, kwargs = mock_popen.call_args
+    assert args[0] == [sys.executable, "run_audit.py", "--sites", "config/sites.yaml", "--out", "reports", "--adhoc-url", "https://example.com"]

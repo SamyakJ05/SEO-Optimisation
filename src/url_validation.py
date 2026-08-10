@@ -2,9 +2,11 @@
 blocks non-http(s) schemes and private/loopback/link-local/reserved/multicast
 targets to prevent SSRF against internal services (e.g. cloud metadata
 endpoints, admin panels on localhost). Does NOT defend against DNS rebinding
-(a hostname resolving differently between this check and the actual fetch) --
-an accepted limitation for this self-hosted, single-owner tool, not an
-oversight."""
+(a hostname resolving differently between this check and the actual fetch) or
+against a validated host later redirecting to an internal target (this tool
+does not re-validate at each redirect hop or pin the resolved address through
+to the actual fetch) -- both accepted limitations for this self-hosted,
+single-owner tool, not oversights."""
 import ipaddress
 import re
 import socket
@@ -12,6 +14,17 @@ from urllib.parse import urlparse
 
 ALLOWED_SCHEMES = ("http", "https")
 _BARE_SCHEME_RE = re.compile(r'^([a-zA-Z][a-zA-Z0-9+.\-]*):(?!\d)')
+# Matches hostnames that LOOK like an attempt at a numeric IPv4 literal (all
+# digits/dots, optionally hex-prefixed, or a bare integer) but that Python's
+# strict ipaddress parser rejects -- e.g. octal octets ("0177.0.0.1"), hex
+# octets ("0x7f.0.0.1"), whole-address decimal integers ("2130706433"), or
+# shortened dotted forms ("127.1"). A lenient consumer downstream (a browser's
+# URL host parser, which Playwright/Chromium use) DOES accept these and
+# resolves them differently than socket.getaddrinfo does on this platform --
+# confirmed via live reproduction, not theoretical -- so any hostname shaped
+# like this must be rejected outright rather than resolved via DNS, closing
+# the gap between what this function checks and what actually gets fetched.
+_AMBIGUOUS_NUMERIC_HOST_RE = re.compile(r'^(0x[0-9a-fA-F]+|[0-9]+)(\.(0x[0-9a-fA-F]+|[0-9]+)){0,3}$')
 
 
 def validate_public_url(raw_url: str) -> str:
@@ -39,6 +52,15 @@ def validate_public_url(raw_url: str) -> str:
         raise ValueError("URL must include a domain.")
     if hostname.lower() == "localhost":
         raise ValueError("Cannot audit localhost.")
+
+    if _AMBIGUOUS_NUMERIC_HOST_RE.match(hostname):
+        try:
+            ipaddress.ip_address(hostname)
+        except ValueError:
+            raise ValueError(
+                f"Ambiguous or non-canonical numeric host format not supported: {hostname!r}. "
+                "Use a standard domain name or a plain dotted-decimal/IPv6 address."
+            )
 
     try:
         addr_infos = socket.getaddrinfo(hostname, None)

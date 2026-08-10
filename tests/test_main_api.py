@@ -358,6 +358,20 @@ def test_adhoc_run_starts_and_returns_run_id(temp_env, monkeypatch):
     assert resp.json() == {"run_id": "fake-run-id"}
 
 
+def test_adhoc_run_calls_start_run_with_adhoc_url_not_domain(temp_env, monkeypatch):
+    monkeypatch.setattr(main_module, "validate_public_url", lambda u: "https://example.com")
+    captured_kwargs = {}
+    def fake_start_run(**kwargs):
+        captured_kwargs.update(kwargs)
+        return "fake-run-id"
+    monkeypatch.setattr(main_module.runs, "start_run", fake_start_run)
+
+    client.post("/api/adhoc/run", json={"url": "example.com"})
+
+    assert captured_kwargs.get("adhoc_url") == "https://example.com"
+    assert "domain" not in captured_kwargs
+
+
 def test_adhoc_run_400_on_invalid_url(temp_env, monkeypatch):
     def raise_invalid(u):
         raise ValueError("Unsupported URL scheme: 'ftp'. Only http and https are allowed.")
