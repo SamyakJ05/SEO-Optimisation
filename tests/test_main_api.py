@@ -296,10 +296,44 @@ def test_flow_b_run_persists_and_returns_results(temp_env, monkeypatch):
     data = resp.json()
     assert data["rank_tracking"] == [{"keyword": "widgets", "position": 2}]
     assert data["backlinks"] == {"referring_domains": 5, "total_backlinks": 50}
+    assert data["keyword_ideas"] == []
 
     history = client.get("/api/flow-b/history/example.com").json()
     assert history["rank_tracking"] == [{"keyword": "widgets", "position": 2}]
     assert history["backlinks"]["referring_domains"] == 5
+    assert history["keyword_ideas"] == []
+
+
+def test_flow_b_run_fetches_and_persists_keyword_ideas_when_target_keywords_configured(temp_env, monkeypatch, tmp_path):
+    _enable_flow_b(monkeypatch)
+
+    sites_path = tmp_path / "sites_with_keywords.yaml"
+    sites_path.write_text(
+        "sites:\n"
+        "  - domain: example.com\n"
+        "    display_name: Example\n"
+        "    extra_paths: []\n"
+        "    banned_terms: []\n"
+        "    target_keywords: [widgets]\n"
+    )
+    monkeypatch.setattr(main_module, "SITES_CONFIG_PATH", str(sites_path))
+
+    monkeypatch.setattr(main_module.dataforseo, "fetch_rank_tracking", lambda *a, **k: [])
+    monkeypatch.setattr(main_module.dataforseo, "fetch_keyword_gap", lambda *a, **k: [])
+    monkeypatch.setattr(main_module.dataforseo, "fetch_backlinks_summary", lambda *a, **k: {"referring_domains": 1, "total_backlinks": 2})
+    monkeypatch.setattr(
+        main_module.dataforseo, "fetch_keyword_ideas",
+        lambda *a, **k: [{"keyword": "widget repair", "search_volume": 320, "competition_level": "LOW"}],
+    )
+
+    resp = client.post("/api/flow-b/run/example.com", json={"confirm": True})
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["keyword_ideas"] == [{"keyword": "widget repair", "search_volume": 320, "competition_level": "LOW"}]
+
+    history = client.get("/api/flow-b/history/example.com").json()
+    assert history["keyword_ideas"] == [{"keyword": "widget repair", "search_volume": 320, "competition_level": "LOW"}]
 
 
 def test_flow_b_estimate_handles_explicit_null_keywords_in_yaml(temp_env, monkeypatch, tmp_path):

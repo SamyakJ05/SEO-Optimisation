@@ -179,18 +179,24 @@ def api_flow_b_run(domain: str, body: FlowBRunRequest):
     if keyword_gap:
         flowb_queries.persist_keyword_gap(DB_PATH, domain, keyword_gap, checked_at)
 
+    keyword_ideas = dataforseo.fetch_keyword_ideas(site.get("target_keywords") or [], login, password)
+    if keyword_ideas:
+        flowb_queries.persist_keyword_ideas(DB_PATH, domain, keyword_ideas, checked_at)
+
     backlinks = dataforseo.fetch_backlinks_summary(domain, login, password)
     if backlinks:
         flowb_queries.persist_backlinks_summary(DB_PATH, domain, backlinks, checked_at)
 
-    return {"rank_tracking": rank_tracking, "keyword_gap": keyword_gap, "backlinks": backlinks}
+    return {"rank_tracking": rank_tracking, "keyword_gap": keyword_gap, "keyword_ideas": keyword_ideas, "backlinks": backlinks}
 
 
 @app.get("/api/flow-b/history/{domain}")
 def api_flow_b_history(domain: str):
     if not flowb_config.is_flow_b_enabled():
         raise HTTPException(status_code=403, detail="DataForSEO integration is not configured")
-    return flowb_queries.get_latest_snapshot(DB_PATH, domain)
+    snapshot = flowb_queries.get_latest_snapshot(DB_PATH, domain)
+    snapshot["keyword_ideas"] = snapshot.get("keyword_ideas") or []
+    return snapshot
 
 
 _frontend_dist = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "dist")
