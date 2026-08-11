@@ -126,6 +126,26 @@ export default function CompetitivePage() {
                 </div>
               ) : <p className="mb-4 text-sm italic text-slate-400">No data yet.</p>}
 
+              <h3 className="mb-2 text-sm font-semibold text-slate-700">Keyword ideas</h3>
+              {snapshot?.keyword_ideas?.length ? (
+                <div className="mb-4 overflow-hidden rounded-lg border border-slate-200">
+                  <table className="w-full text-sm">
+                    <thead className="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-600">
+                      <tr><th className="px-3 py-2 text-left">Keyword</th><th className="px-3 py-2 text-left">Search volume</th><th className="px-3 py-2 text-left">Competition</th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {snapshot.keyword_ideas.map((idea, i) => (
+                        <tr key={i} className="hover:bg-slate-50">
+                          <td className="px-3 py-2">{idea.keyword}</td>
+                          <td className="px-3 py-2">{idea.search_volume ?? '—'}</td>
+                          <td className="px-3 py-2">{idea.competition_level ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : <p className="mb-4 text-sm italic text-slate-400">No data yet.</p>}
+
               <h3 className="mb-2 text-sm font-semibold text-slate-700">Backlinks</h3>
               {snapshot?.backlinks ? (
                 <p className="text-sm text-slate-700">

@@ -136,6 +136,12 @@ export interface KeywordGapResult {
   competitor_position: number
 }
 
+export interface KeywordIdeaResult {
+  keyword: string
+  search_volume: number | null
+  competition_level: string | null
+}
+
 export interface BacklinksSummary {
   referring_domains: number | null
   total_backlinks: number | null
@@ -145,6 +151,7 @@ export interface BacklinksSummary {
 export interface FlowBSnapshot {
   rank_tracking: RankResult[] | null
   keyword_gap: KeywordGapResult[] | null
+  keyword_ideas: KeywordIdeaResult[] | null
   backlinks: BacklinksSummary | null
   last_checked_at?: string | null
 }
