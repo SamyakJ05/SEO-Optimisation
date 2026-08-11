@@ -7,6 +7,10 @@ services:
       - ./audit_history.db:/app/audit_history.db
       - ./config/sites.yaml:/app/config/sites.yaml
       - ./reports:/app/reports
+      # credentials.json must exist as a file before `up` (`touch credentials.json` if you
+      # don't have real Search Console credentials yet) -- Docker/Podman auto-creates a
+      # DIRECTORY at this path if the host file is missing when the container starts,
+      # which then blocks placing a real file here later.
       - ./credentials.json:/app/credentials.json:ro
     environment:
       - PAGESPEED_API_KEY=${PAGESPEED_API_KEY:-}
