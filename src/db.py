@@ -57,6 +57,17 @@ CREATE TABLE IF NOT EXISTS backlink_snapshots (
 );
 """
 
+KEYWORD_IDEAS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS keyword_ideas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    domain TEXT NOT NULL,
+    keyword TEXT NOT NULL,
+    search_volume INTEGER,
+    competition_level TEXT,
+    checked_at TEXT NOT NULL
+);
+"""
+
 ADHOC_RUNS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS adhoc_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,6 +91,7 @@ def init_db(db_path: str) -> None:
         conn.execute(KEYWORD_RANKS_SCHEMA)
         conn.execute(KEYWORD_GAPS_SCHEMA)
         conn.execute(BACKLINK_SNAPSHOTS_SCHEMA)
+        conn.execute(KEYWORD_IDEAS_SCHEMA)
         conn.execute(ADHOC_RUNS_SCHEMA)
         # Must run before any DML on this connection -- PRAGMA journal_mode
         # can't change mid-transaction, so it stays first if this function grows later.

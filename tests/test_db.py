@@ -57,6 +57,15 @@ def test_init_db_creates_keyword_gaps_table(tmp_path):
     assert "keyword_gaps" in tables
 
 
+def test_init_db_creates_keyword_ideas_table(tmp_path):
+    db_path = str(tmp_path / "test_keyword_ideas.db")
+    init_db(db_path)
+    conn = sqlite3.connect(db_path)
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    conn.close()
+    assert "keyword_ideas" in tables
+
+
 def test_init_db_creates_backlink_snapshots_table(tmp_path):
     db_path = str(tmp_path / "test6.db")
     init_db(db_path)
