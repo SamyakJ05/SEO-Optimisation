@@ -234,8 +234,8 @@ when the container starts, which then blocks placing a real credentials file the
 Run the pre-flight doctor check or a one-off ad-hoc audit inside the running container:
 
 ```bash
-docker compose exec web python run_audit.py --doctor
-docker compose exec web python run_audit.py --adhoc-url https://example.com
+docker compose exec web python run_audit.py --sites config/sites.yaml --doctor
+docker compose exec web python run_audit.py --sites config/sites.yaml --adhoc-url https://example.com
 ```
 ```
 
@@ -277,7 +277,7 @@ Expected: "dashboard OK" prints.
   manual install step**
 
 ```bash
-docker compose exec web python run_audit.py --doctor
+docker compose exec web python run_audit.py --sites config/sites.yaml --doctor
 ```
 Expected: `[PASS] Playwright Chromium browser: ...` — the whole point of using the official
 Playwright base image is that this passes with zero extra setup, unlike a bare Python image
@@ -288,7 +288,7 @@ and exit code is 0 (`echo $?` after the command, or re-run with `; echo "exit: $
 - [ ] **Step 4: Run a real ad-hoc audit inside the container**
 
 ```bash
-docker compose exec web python run_audit.py --adhoc-url https://example.com
+docker compose exec web python run_audit.py --sites config/sites.yaml --adhoc-url https://example.com
 ```
 Expected: completes without error, prints a summary line including an Overall score. This
 confirms Playwright/Chromium actually renders a page inside the container (not just that the

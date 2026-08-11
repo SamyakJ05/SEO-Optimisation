@@ -1,0 +1,27 @@
+services:
+  web:
+    build: .
+    ports:
+      # Bound to localhost only, matching the non-Docker path's default. The API in
+      # web/backend/main.py has no authentication, so publishing to all interfaces
+      # (e.g. "8000:8000") would expose it to the whole LAN/WiFi -- see README's Docker
+      # section for how to widen this safely if you need LAN access.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./audit_history.db:/app/audit_history.db
+      - ./config/sites.yaml:/app/config/sites.yaml
+      - ./reports:/app/reports
+      # credentials.json must exist as a file before `up` (`touch credentials.json` if you
+      # don't have real Search Console credentials yet) -- Docker/Podman auto-creates a
+      # DIRECTORY at this path if the host file is missing when the container starts,
+      # which then blocks placing a real file here later.
+      - ./credentials.json:/app/credentials.json:ro
+      # token.json is written/refreshed by the app itself, so no :ro. See README's Docker
+      # section for why Search Console's OAuth flow needs to be completed on the host first.
+      - ./token.json:/app/token.json
+    environment:
+      - PAGESPEED_API_KEY=${PAGESPEED_API_KEY:-}
+      - DATAFORSEO_ENABLED=${DATAFORSEO_ENABLED:-}
+      - DATAFORSEO_LOGIN=${DATAFORSEO_LOGIN:-}
+      - DATAFORSEO_PASSWORD=${DATAFORSEO_PASSWORD:-}
+    restart: unless-stopped
