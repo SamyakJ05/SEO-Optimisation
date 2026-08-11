@@ -242,3 +242,32 @@ validity, and write access to the working directory. Also reports (as warnings, 
 failures) whether the optional integrations — PageSpeed API, Search Console, DataForSEO,
 the web dashboard build — are configured. Exits non-zero only if a required check fails;
 optional integrations being unconfigured is expected and won't block a run.
+
+## Running with Docker
+
+The whole app (API, web dashboard, and the audit CLI) runs in a single container — no
+local Python/Node/Playwright setup needed.
+
+```bash
+touch audit_history.db credentials.json   # first run only, so the bind mounts have files to attach to
+docker compose up -d --build
+```
+
+The dashboard is now at `http://localhost:8000/`. `config/sites.yaml`, `audit_history.db`,
+and `reports/` are bind-mounted from the host, so edits to your site list and generated
+reports persist across container restarts.
+
+Optional integrations (PageSpeed, Search Console, DataForSEO) are configured the same way
+as a non-Docker install: set `PAGESPEED_API_KEY` / `DATAFORSEO_*` in a `.env` file next to
+`docker-compose.yml` (compose reads it automatically), or overwrite the placeholder
+`credentials.json` created above with your real Search Console credentials file. Don't skip
+the `touch credentials.json` step above even if you don't plan to use Search Console —
+Docker/Podman silently creates a directory at that path instead of a file if it's missing
+when the container starts, which then blocks placing a real credentials file there later.
+
+Run the pre-flight doctor check or a one-off ad-hoc audit inside the running container:
+
+```bash
+docker compose exec web python run_audit.py --doctor
+docker compose exec web python run_audit.py --adhoc-url https://example.com
+```
