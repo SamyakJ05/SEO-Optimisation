@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./audit_history.db:/app/audit_history.db
+      - ./config/sites.yaml:/app/config/sites.yaml
+      - ./reports:/app/reports
+      - ./credentials.json:/app/credentials.json:ro
+    environment:
+      - PAGESPEED_API_KEY=${PAGESPEED_API_KEY:-}
+      - DATAFORSEO_ENABLED=${DATAFORSEO_ENABLED:-}
+      - DATAFORSEO_LOGIN=${DATAFORSEO_LOGIN:-}
+      - DATAFORSEO_PASSWORD=${DATAFORSEO_PASSWORD:-}
+    restart: unless-stopped
