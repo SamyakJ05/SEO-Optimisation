@@ -1,4 +1,3 @@
-import os
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -104,6 +103,14 @@ def test_check_sites_config_passes_on_valid_config(tmp_path):
     assert "1 sites configured" in result["message"]
 
 
+def test_check_sites_config_fails_clearly_on_non_utf8_file(tmp_path):
+    bad = tmp_path / "sites.yaml"
+    bad.write_bytes(b"sites:\n  - domain: caf\xe9.example.com\n")
+    result = _check_sites_config(str(bad))
+    assert result["status"] == "fail"
+    assert "UTF-8" in result["message"]
+
+
 def test_check_write_access_passes_for_writable_tmp_dir(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     result = _check_write_access(str(tmp_path / "reports"))
@@ -116,7 +123,15 @@ def test_check_write_access_passes_for_nested_nonexistent_out_dir(tmp_path, monk
     assert result["status"] == "pass"
 
 
-def test_pagespeed_api_key_warns_when_unset(monkeypatch):
+def test_check_write_access_fails_when_out_dir_path_is_a_regular_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    blocker = tmp_path / "reports"
+    blocker.write_text("not a directory")
+    result = _check_write_access(str(blocker))
+    assert result["status"] == "fail"
+
+
+def test_check_pagespeed_api_key_warns_when_unset(monkeypatch):
     monkeypatch.delenv("PAGESPEED_API_KEY", raising=False)
     result = _check_pagespeed_api_key()
     assert result["status"] == "warn"

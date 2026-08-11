@@ -56,8 +56,10 @@ def _check_sites_config(sites_path: str) -> dict:
     if not os.path.isfile(sites_path):
         return {"name": "Sites config", "status": "fail", "message": f"{sites_path} not found"}
     try:
-        with open(sites_path) as f:
+        with open(sites_path, encoding="utf-8") as f:
             config = yaml.safe_load(f)
+    except UnicodeDecodeError as exc:
+        return {"name": "Sites config", "status": "fail", "message": f"{sites_path} is not valid UTF-8: {exc}"}
     except yaml.YAMLError as exc:
         return {"name": "Sites config", "status": "fail", "message": f"{sites_path} is not valid YAML: {exc}"}
     sites = config.get("sites") if isinstance(config, dict) else None
@@ -76,7 +78,14 @@ def _check_sites_config(sites_path: str) -> dict:
 
 def _check_write_access(out_dir: str) -> dict:
     cwd_writable = os.access(".", os.W_OK)
-    out_parent = os.path.abspath(out_dir)
+    out_abspath = os.path.abspath(out_dir)
+    if os.path.exists(out_abspath) and not os.path.isdir(out_abspath):
+        return {
+            "name": "Write access",
+            "status": "fail",
+            "message": f"{out_dir} exists and is not a directory",
+        }
+    out_parent = out_abspath
     while not os.path.isdir(out_parent):
         parent = os.path.dirname(out_parent)
         if parent == out_parent:
