@@ -301,7 +301,7 @@ def test_flow_b_run_persists_and_returns_results(temp_env, monkeypatch):
     history = client.get("/api/flow-b/history/example.com").json()
     assert history["rank_tracking"] == [{"keyword": "widgets", "position": 2}]
     assert history["backlinks"]["referring_domains"] == 5
-    assert history["keyword_ideas"] == []
+    assert history["keyword_ideas"] is None
 
 
 def test_flow_b_run_fetches_and_persists_keyword_ideas_when_target_keywords_configured(temp_env, monkeypatch, tmp_path):

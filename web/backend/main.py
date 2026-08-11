@@ -194,9 +194,7 @@ def api_flow_b_run(domain: str, body: FlowBRunRequest):
 def api_flow_b_history(domain: str):
     if not flowb_config.is_flow_b_enabled():
         raise HTTPException(status_code=403, detail="DataForSEO integration is not configured")
-    snapshot = flowb_queries.get_latest_snapshot(DB_PATH, domain)
-    snapshot["keyword_ideas"] = snapshot.get("keyword_ideas") or []
-    return snapshot
+    return flowb_queries.get_latest_snapshot(DB_PATH, domain)
 
 
 _frontend_dist = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "dist")
