@@ -130,17 +130,23 @@ def _check_frontend_built() -> dict:
 
 
 def run_checks(sites_path: str, out_dir: str = "reports") -> list[dict]:
-    return [
-        _check_python_version(),
-        _check_required_packages(),
-        _check_playwright_chromium(),
-        _check_sites_config(sites_path),
-        _check_write_access(out_dir),
-        _check_pagespeed_api_key(),
-        _check_search_console_credentials(),
-        _check_flow_b(),
-        _check_frontend_built(),
-    ]
+    checks = []
+    for name, fn in [
+        ("Python version", _check_python_version),
+        ("Required packages", _check_required_packages),
+        ("Playwright Chromium browser", _check_playwright_chromium),
+        ("Sites config", lambda: _check_sites_config(sites_path)),
+        ("Write access", lambda: _check_write_access(out_dir)),
+        ("PageSpeed Insights API key", _check_pagespeed_api_key),
+        ("Search Console credentials", _check_search_console_credentials),
+        ("DataForSEO (Flow B)", _check_flow_b),
+        ("Web dashboard build", _check_frontend_built),
+    ]:
+        try:
+            checks.append(fn())
+        except Exception as exc:
+            checks.append({"name": name, "status": "fail", "message": f"Check raised an unexpected error: {exc}"})
+    return checks
 
 
 def print_report(checks: list[dict]) -> bool:

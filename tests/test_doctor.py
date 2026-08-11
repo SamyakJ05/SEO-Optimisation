@@ -163,6 +163,24 @@ def test_run_checks_returns_all_nine_checks(tmp_path):
     assert len(checks) == 9
 
 
+def test_run_checks_survives_a_check_raising_an_exception(tmp_path, monkeypatch):
+    import src.doctor as doctor_module
+
+    def broken_check():
+        raise PermissionError("simulated failure")
+
+    monkeypatch.setattr(doctor_module, "_check_flow_b", broken_check)
+    sites_yaml = tmp_path / "sites.yaml"
+    sites_yaml.write_text("sites:\n  - domain: example.com\n")
+
+    checks = run_checks(str(sites_yaml), str(tmp_path / "reports"))
+
+    assert len(checks) == 9
+    flow_b_result = next(c for c in checks if c["name"] == "DataForSEO (Flow B)")
+    assert flow_b_result["status"] == "fail"
+    assert "simulated failure" in flow_b_result["message"]
+
+
 def test_print_report_returns_true_when_no_failures(capsys):
     checks = [
         {"name": "A", "status": "pass", "message": "ok"},
