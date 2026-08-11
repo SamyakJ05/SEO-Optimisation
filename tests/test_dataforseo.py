@@ -29,10 +29,10 @@ def test_fetch_keyword_ideas_empty_seed_returns_empty_list():
 
 
 def test_fetch_keyword_ideas_parses_search_volume_and_competition():
-    ideas_response = _mock_response({"tasks": [{"result": [
+    ideas_response = _mock_response({"tasks": [{"result": [{"items": [
         {"keyword": "widget repair", "keyword_info": {"search_volume": 320, "competition_level": "LOW"}},
         {"keyword": "widget cleaning", "keyword_info": {"search_volume": 90, "competition_level": "MEDIUM"}},
-    ]}]})
+    ]}]}]})
     with patch("src.dataforseo.requests.post", return_value=ideas_response) as mock_post:
         result = fetch_keyword_ideas(["widgets"], "user", "pass")
 
@@ -44,9 +44,9 @@ def test_fetch_keyword_ideas_parses_search_volume_and_competition():
 
 
 def test_fetch_keyword_ideas_missing_keyword_info_yields_none_fields():
-    ideas_response = _mock_response({"tasks": [{"result": [
+    ideas_response = _mock_response({"tasks": [{"result": [{"items": [
         {"keyword": "widget repair"},
-    ]}]})
+    ]}]}]})
     with patch("src.dataforseo.requests.post", return_value=ideas_response):
         result = fetch_keyword_ideas(["widgets"], "user", "pass")
 
@@ -58,6 +58,17 @@ def test_fetch_keyword_ideas_all_calls_fail_returns_none():
         result = fetch_keyword_ideas(["widgets"], "user", "pass")
 
     assert result is None
+
+
+def test_fetch_keyword_ideas_drops_items_with_no_keyword():
+    ideas_response = _mock_response({"tasks": [{"result": [{"items": [
+        {"keyword_info": {"search_volume": 50, "competition_level": "LOW"}},
+        {"keyword": "widget repair", "keyword_info": {"search_volume": 320, "competition_level": "LOW"}},
+    ]}]}]})
+    with patch("src.dataforseo.requests.post", return_value=ideas_response):
+        result = fetch_keyword_ideas(["widgets"], "user", "pass")
+
+    assert result == [{"keyword": "widget repair", "search_volume": 320, "competition_level": "LOW"}]
 
 
 def test_fetch_rank_tracking_empty_keywords_returns_empty_list():

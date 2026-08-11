@@ -1,4 +1,4 @@
-"""DataForSEO v3 API client -- rank tracking, keyword gap, backlinks. Best-effort:
+"""DataForSEO v3 API client -- rank tracking, keyword gap, keyword discovery, backlinks. Best-effort:
 returns None on total failure rather than raising, so one failed data type never
 aborts the rest of a Flow B run (same contract as src/performance.py).
 
@@ -131,10 +131,14 @@ def fetch_keyword_ideas(seed_keywords: list[str], login: str, password: str) -> 
         return None
 
     ideas = []
-    for item in result:
+    items = result[0].get("items") or []
+    for item in items:
+        keyword = item.get("keyword")
+        if not keyword:
+            continue
         keyword_info = item.get("keyword_info") or {}
         ideas.append({
-            "keyword": item.get("keyword"),
+            "keyword": keyword,
             "search_volume": keyword_info.get("search_volume"),
             "competition_level": keyword_info.get("competition_level"),
         })

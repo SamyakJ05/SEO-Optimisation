@@ -141,7 +141,7 @@ Schedule page (`/schedule`) — no external cron/Task Scheduler setup needed.
 ## Competitive data (Flow B, optional)
 
 Paid competitive data via [DataForSEO](https://dataforseo.com/): rank tracking, keyword
-gap analysis, and backlinks. Disabled by default — the app runs identically without it
+gap analysis, keyword discovery, and backlinks. Disabled by default — the app runs identically without it
 until you configure an account.
 
 **To enable**, set three environment variables before starting the backend:
@@ -153,7 +153,7 @@ export DATAFORSEO_PASSWORD=your-dataforseo-password
 ```
 
 Then, per site in `config/sites.yaml`, optionally add the keywords to track and
-competitors to compare against:
+discover, and competitors to compare against:
 
 ```yaml
 sites:
@@ -170,7 +170,9 @@ A "Competitive" tab appears in the sidebar once the three environment variables 
 Each run is manually triggered from that page and shows an estimated cost before you
 confirm — this integration never runs automatically (no scheduler support, by design,
 since it costs money per call). Cost estimates are approximate; DataForSEO's actual
-per-call pricing depends on your account tier.
+per-call pricing depends on your account tier. When `target_keywords` is populated,
+keyword discovery is included automatically, adding a flat per-run cost on top of
+per-keyword tracking and per-competitor gap analysis fees.
 
 ## Ad-hoc website scoring
 

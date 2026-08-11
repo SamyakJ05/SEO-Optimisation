@@ -56,7 +56,7 @@ export default function CompetitivePage() {
       const confirmed = window.confirm(
         `Run competitive data check for ${domain}?\n` +
         `Estimated cost: $${estimate.estimated_cost_usd.toFixed(2)} ` +
-        `(${estimate.keyword_count} keywords, ${estimate.competitor_count} competitors). ` +
+        `(${estimate.keyword_count} keywords, ${estimate.competitor_count} competitors, plus keyword ideas). ` +
         `This calls the paid DataForSEO API.`
       )
       if (!confirmed) return
