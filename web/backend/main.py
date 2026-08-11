@@ -40,6 +40,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="seo-audit-tool", lifespan=lifespan)
 
 
+@app.get("/health", include_in_schema=False)
+def health_check():
+    """Lightweight liveness endpoint for container platforms and reverse proxies."""
+    return {"status": "ok"}
+
+
 @app.get("/api/sites")
 def api_list_sites():
     sites = sites_config.load_sites_config(SITES_CONFIG_PATH)

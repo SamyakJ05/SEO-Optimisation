@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
+import Landing from './pages/Landing'
 import Overview from './pages/Overview'
 import SiteDetail from './pages/SiteDetail'
 import SiteAudit from './pages/SiteAudit'
@@ -10,8 +11,8 @@ import ScoreSite from './pages/ScoreSite'
 import { getFlowBStatus } from './api'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-2 text-sm font-medium transition ${
-    isActive ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+  `app-nav-link ${
+    isActive ? 'app-nav-active' : ''
   }`
 
 export default function App() {
@@ -23,17 +24,21 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="flex min-h-screen bg-slate-50">
-        <nav className="flex w-56 flex-col gap-1 bg-slate-900 p-4">
-          <h1 className="mb-6 px-3 text-lg font-semibold text-white">SEO Audit</h1>
-          <NavLink to="/" end className={navLinkClass}>Overview</NavLink>
-          <NavLink to="/audit" className={navLinkClass}>Site Audit</NavLink>
-          <NavLink to="/trends" className={navLinkClass}>Trends</NavLink>
-          <NavLink to="/schedule" className={navLinkClass}>Schedule</NavLink>
-          <NavLink to="/score" className={navLinkClass}>Score a Site</NavLink>
-          {flowBEnabled && <NavLink to="/competitive" className={navLinkClass}>Competitive</NavLink>}
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/app/*" element={<div className="app-shell">
+        <nav className="app-sidebar">
+          <NavLink to="/" className="brand"><img src="/brand/signalscan-logo.png" alt="SignalScan" /><span>SignalScan</span></NavLink>
+          <p className="nav-label">Workspace</p>
+          <NavLink to="/app" end className={navLinkClass}><span>◈</span> Overview</NavLink>
+          <NavLink to="/app/audit" className={navLinkClass}><span>⌁</span> Site Audit</NavLink>
+          <NavLink to="/app/trends" className={navLinkClass}><span>↗</span> Trends</NavLink>
+          <NavLink to="/app/schedule" className={navLinkClass}><span>◷</span> Schedule</NavLink>
+          <NavLink to="/app/score" className={navLinkClass}><span>⌕</span> Score a Site</NavLink>
+          {flowBEnabled && <NavLink to="/app/competitive" className={navLinkClass}><span>◎</span> Competitive</NavLink>}
+          <div className="sidebar-bottom"><span className="pulse-dot" />System ready</div>
         </nav>
-        <main className="flex-1 overflow-x-auto p-8">
+        <main className="app-main">
           <Routes>
             <Route path="/" element={<Overview />} />
             <Route path="/sites/:domain" element={<SiteDetail />} />
@@ -43,8 +48,8 @@ export default function App() {
             <Route path="/score" element={<ScoreSite />} />
             <Route path="/competitive" element={<CompetitivePage />} />
           </Routes>
-        </main>
-      </div>
+        </main></div>} />
+      </Routes>
     </BrowserRouter>
   )
 }
