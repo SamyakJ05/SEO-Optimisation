@@ -78,20 +78,19 @@ def _check_sites_config(sites_path: str) -> dict:
 
 def _check_write_access(out_dir: str) -> dict:
     cwd_writable = os.access(".", os.W_OK)
-    out_abspath = os.path.abspath(out_dir)
-    if os.path.exists(out_abspath) and not os.path.isdir(out_abspath):
-        return {
-            "name": "Write access",
-            "status": "fail",
-            "message": f"{out_dir} exists and is not a directory",
-        }
-    out_parent = out_abspath
-    while not os.path.isdir(out_parent):
-        parent = os.path.dirname(out_parent)
-        if parent == out_parent:
+    path = os.path.abspath(out_dir)
+    while not os.path.isdir(path):
+        if os.path.exists(path):
+            return {
+                "name": "Write access",
+                "status": "fail",
+                "message": f"{out_dir}: {path} exists and is not a directory",
+            }
+        parent = os.path.dirname(path)
+        if parent == path:
             break
-        out_parent = parent
-    out_writable = os.access(out_parent, os.W_OK)
+        path = parent
+    out_writable = os.access(path, os.W_OK)
     if cwd_writable and out_writable:
         return {"name": "Write access", "status": "pass", "message": f"current directory, {out_dir}"}
     problems = []

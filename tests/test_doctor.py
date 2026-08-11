@@ -1,7 +1,5 @@
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from src.doctor import (
     _check_flow_b,
     _check_frontend_built,
@@ -128,6 +126,14 @@ def test_check_write_access_fails_when_out_dir_path_is_a_regular_file(tmp_path, 
     blocker = tmp_path / "reports"
     blocker.write_text("not a directory")
     result = _check_write_access(str(blocker))
+    assert result["status"] == "fail"
+
+
+def test_check_write_access_fails_when_ancestor_of_out_dir_is_a_regular_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    blocker = tmp_path / "reports"
+    blocker.write_text("not a directory")
+    result = _check_write_access(str(blocker / "subdir"))
     assert result["status"] == "fail"
 
 
