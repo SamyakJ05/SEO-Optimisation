@@ -268,6 +268,6 @@ when the container starts, which then blocks placing a real credentials file the
 Run the pre-flight doctor check or a one-off ad-hoc audit inside the running container:
 
 ```bash
-docker compose exec web python run_audit.py --doctor
-docker compose exec web python run_audit.py --adhoc-url https://example.com
+docker compose exec web python run_audit.py --sites config/sites.yaml --doctor
+docker compose exec web python run_audit.py --sites config/sites.yaml --adhoc-url https://example.com
 ```
