@@ -23,6 +23,7 @@ LANGUAGE_CODE_EN = "en"
 RANK_TRACKING_COST_PER_KEYWORD = 0.006
 KEYWORD_GAP_COST_PER_COMPETITOR = 0.02
 BACKLINKS_SUMMARY_COST = 0.02
+KEYWORD_IDEAS_COST_PER_CALL = 0.05
 
 
 def _post(endpoint: str, payload: list[dict], login: str, password: str) -> dict | None:
@@ -116,6 +117,30 @@ def fetch_keyword_gap(domain: str, competitors: list[str], login: str, password:
     return results if any_success else None
 
 
+def fetch_keyword_ideas(seed_keywords: list[str], login: str, password: str) -> list[dict] | None:
+    if not seed_keywords:
+        return []
+
+    response = _post(
+        "dataforseo_labs/google/keyword_ideas/live",
+        [{"keywords": seed_keywords, "location_code": LOCATION_CODE_US, "language_code": LANGUAGE_CODE_EN}],
+        login, password,
+    )
+    result = _first_task_result(response)
+    if result is None:
+        return None
+
+    ideas = []
+    for item in result:
+        keyword_info = item.get("keyword_info") or {}
+        ideas.append({
+            "keyword": item.get("keyword"),
+            "search_volume": keyword_info.get("search_volume"),
+            "competition_level": keyword_info.get("competition_level"),
+        })
+    return ideas
+
+
 def fetch_backlinks_summary(domain: str, login: str, password: str) -> dict | None:
     response = _post("backlinks/summary/live", [{"target": domain}], login, password)
     result = _first_task_result(response)
@@ -130,9 +155,11 @@ def fetch_backlinks_summary(domain: str, login: str, password: str) -> dict | No
 
 
 def estimate_flow_b_cost(target_keywords: list[str], competitors: list[str]) -> float:
+    keyword_ideas_cost = KEYWORD_IDEAS_COST_PER_CALL if target_keywords else 0.0
     return round(
         len(target_keywords) * RANK_TRACKING_COST_PER_KEYWORD
         + len(competitors) * KEYWORD_GAP_COST_PER_COMPETITOR
-        + BACKLINKS_SUMMARY_COST,
+        + BACKLINKS_SUMMARY_COST
+        + keyword_ideas_cost,
         4,
     )
