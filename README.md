@@ -225,3 +225,20 @@ site is never penalized for a score this tool wasn't configured to compute.
 prioritization aid to help you see, at a glance, which of your sites need attention most —
 the individual findings on each category matter more than the single number. Overview sorts
 by Overall by default.
+
+## Pre-flight environment check
+
+Before your first run (or when troubleshooting), verify your environment is set up
+correctly:
+
+```bash
+python run_audit.py --sites config/sites.yaml --doctor
+```
+
+Checks Python version, required packages, whether Playwright's Chromium browser is
+actually installed (the most common setup gap — `pip install` succeeds, but the separate
+`playwright install chromium` browser download is easy to forget), your sites config's
+validity, and write access to the working directory. Also reports (as warnings, never
+failures) whether the optional integrations — PageSpeed API, Search Console, DataForSEO,
+the web dashboard build — are configured. Exits non-zero only if a required check fails;
+optional integrations being unconfigured is expected and won't block a run.
