@@ -215,7 +215,7 @@ The whole app (API, web dashboard, and the audit CLI) runs in a single container
 local Python/Node/Playwright setup needed.
 
 ```bash
-touch audit_history.db   # first run only, so the bind mount has a file to attach to
+touch audit_history.db credentials.json   # first run only, so the bind mounts have files to attach to
 docker compose up -d --build
 ```
 
@@ -225,8 +225,11 @@ reports persist across container restarts.
 
 Optional integrations (PageSpeed, Search Console, DataForSEO) are configured the same way
 as a non-Docker install: set `PAGESPEED_API_KEY` / `DATAFORSEO_*` in a `.env` file next to
-`docker-compose.yml` (compose reads it automatically), or place `credentials.json` in the
-repo root before starting the container.
+`docker-compose.yml` (compose reads it automatically), or overwrite the placeholder
+`credentials.json` created above with your real Search Console credentials file. Don't skip
+the `touch credentials.json` step above even if you don't plan to use Search Console —
+Docker/Podman silently creates a directory at that path instead of a file if it's missing
+when the container starts, which then blocks placing a real credentials file there later.
 
 Run the pre-flight doctor check or a one-off ad-hoc audit inside the running container:
 
