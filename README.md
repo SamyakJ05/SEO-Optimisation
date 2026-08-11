@@ -249,13 +249,19 @@ The whole app (API, web dashboard, and the audit CLI) runs in a single container
 local Python/Node/Playwright setup needed.
 
 ```bash
-touch audit_history.db credentials.json   # first run only, so the bind mounts have files to attach to
+touch audit_history.db credentials.json token.json   # first run only, so the bind mounts have files to attach to
 docker compose up -d --build
 ```
 
 The dashboard is now at `http://localhost:8000/`. `config/sites.yaml`, `audit_history.db`,
 and `reports/` are bind-mounted from the host, so edits to your site list and generated
 reports persist across container restarts.
+
+By default the dashboard is only reachable from this machine (`127.0.0.1:8000`), matching
+the non-Docker path's localhost-only default. To make it reachable from other devices on
+your network, change the port mapping in `docker-compose.yml` to `"8000:8000"` — but note
+the API has no authentication, so only do this on a trusted network, or put a reverse proxy
+with auth in front of it.
 
 Optional integrations (PageSpeed, Search Console, DataForSEO) are configured the same way
 as a non-Docker install: set `PAGESPEED_API_KEY` / `DATAFORSEO_*` in a `.env` file next to
@@ -264,6 +270,17 @@ as a non-Docker install: set `PAGESPEED_API_KEY` / `DATAFORSEO_*` in a `.env` fi
 the `touch credentials.json` step above even if you don't plan to use Search Console —
 Docker/Podman silently creates a directory at that path instead of a file if it's missing
 when the container starts, which then blocks placing a real credentials file there later.
+
+Note: an empty placeholder `credentials.json` will make `--doctor` report Search Console
+as "configured" even though it isn't — that check only verifies the file exists, not that
+it's valid. Ignore that PASS until you've added your real credentials file (see below).
+
+Search Console's OAuth flow needs a real browser the first time, so it can't complete
+inside the container. To use it: run the tool normally on your host machine once (outside
+Docker, following the "Running" section above) with your real `credentials.json` in place,
+complete the browser OAuth prompt, and it'll produce a `token.json` file. Copy both
+`credentials.json` and `token.json` into the repo root before starting the container —
+subsequent token refreshes happen automatically without another browser prompt.
 
 Run the pre-flight doctor check or a one-off ad-hoc audit inside the running container:
 
