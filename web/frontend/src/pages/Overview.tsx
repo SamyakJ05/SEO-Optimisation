@@ -30,14 +30,20 @@ export default function Overview() {
   const sortKeys: SortKey[] = ['overall', 'domain', 'performance', 'seo', 'ai_readiness', 'ui_ux', 'policy', 'schema']
 
   return (
-    <div>
+    <div className="overview-page">
       <PageHeader title="Overview" action={<RunAuditButton />} />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <section className="overview-intro">
+        <div><p className="app-eyebrow">Your site portfolio</p><h2>See what deserves <em>attention next.</em></h2><p>Every score is an invitation to investigate. Start with the signals that will make the biggest difference.</p></div>
+        <div className="overview-orb"><span>◌</span><small>Live audit<br />intelligence</small></div>
+      </section>
+      <div className="sort-bar">
+        <span>Sort by</span>
+        <div className="flex flex-wrap gap-2">
         {sortKeys.map((key) => (
           <button
             key={key}
             onClick={() => setSortKey(key)}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+            className={`sort-pill rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               sortKey === key
                 ? 'border-indigo-600 bg-indigo-600 text-white'
                 : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
@@ -46,21 +52,23 @@ export default function Overview() {
             {key}
           </button>
         ))}
+        </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="site-grid">
         {sorted.map((site) => (
-          <Link to={`/sites/${encodeURIComponent(site.domain)}`} key={site.domain} className="block">
-            <Card className="transition hover:border-indigo-300 hover:shadow-md">
+          <Link to={`/app/sites/${encodeURIComponent(site.domain)}`} key={site.domain} className="block">
+            <Card className="site-card transition hover:border-indigo-300 hover:shadow-md">
+              <div className="site-card-top"><span className="site-mark">{site.display_name.slice(0, 1).toUpperCase()}</span><span className="site-card-arrow">↗</span></div>
               <h2 className="text-base font-semibold text-slate-900">{site.display_name}</h2>
               <p className="mb-3 text-sm text-slate-500">{site.domain}</p>
-              <div className="mb-3 border-b border-slate-100 pb-3">
+              <div className="site-overall mb-3 border-b border-slate-100 pb-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-slate-700">Overall</span>
                   <Badge value={site.scores.overall} size="lg" />
                 </div>
                 <p className="mt-1 text-xs text-slate-400">Not a ranking signal — a prioritization aid.</p>
               </div>
-              <div className="space-y-1.5">
+              <div className="score-list space-y-1.5">
                 <div className="flex items-center justify-between text-sm"><span className="text-slate-600">Performance</span><Badge value={site.scores.performance} /></div>
                 <div className="flex items-center justify-between text-sm"><span className="text-slate-600">SEO</span><Badge value={site.scores.seo} /></div>
                 <div className="flex items-center justify-between text-sm"><span className="text-slate-600">AI Readiness</span><Badge value={site.scores.ai_readiness} /></div>
@@ -77,6 +85,7 @@ export default function Overview() {
           </Link>
         ))}
       </div>
+      {sorted.length === 0 && <Card className="empty-state"><span>◌</span><h2>No sites yet</h2><p>Add a site to <code>config/sites.yaml</code>, then run your first audit.</p></Card>}
     </div>
   )
 }

@@ -40,13 +40,13 @@ export default function App() {
         </nav>
         <main className="app-main">
           <Routes>
-            <Route path="/" element={<Overview />} />
-            <Route path="/sites/:domain" element={<SiteDetail />} />
-            <Route path="/audit" element={<SiteAudit />} />
-            <Route path="/trends" element={<Trends />} />
-            <Route path="/schedule" element={<SchedulePage />} />
-            <Route path="/score" element={<ScoreSite />} />
-            <Route path="/competitive" element={<CompetitivePage />} />
+            <Route index element={<Overview />} />
+            <Route path="sites/:domain" element={<SiteDetail />} />
+            <Route path="audit" element={<SiteAudit />} />
+            <Route path="trends" element={<Trends />} />
+            <Route path="schedule" element={<SchedulePage />} />
+            <Route path="score" element={<ScoreSite />} />
+            <Route path="competitive" element={<CompetitivePage />} />
           </Routes>
         </main></div>} />
       </Routes>

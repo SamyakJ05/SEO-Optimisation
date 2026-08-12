@@ -210,6 +210,12 @@ if os.path.isdir(_frontend_dist):
         StaticFiles(directory=os.path.join(_frontend_dist, "assets")),
         name="frontend-assets",
     )
+    # Vite copies files from frontend/public into dist unchanged. Mount this
+    # separately so branding files resolve as real images instead of falling
+    # through to the SPA catch-all route.
+    _brand_dir = os.path.join(_frontend_dist, "brand")
+    if os.path.isdir(_brand_dir):
+        app.mount("/brand", StaticFiles(directory=_brand_dir), name="brand-assets")
 
 
 # Catch-all MUST be the last route registered: FastAPI matches routes in
