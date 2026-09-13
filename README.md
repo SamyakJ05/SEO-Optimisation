@@ -11,7 +11,10 @@
   <img alt="React" src="https://img.shields.io/badge/React-18-149ECA?logo=react&logoColor=white" />
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white" />
   <img alt="Docker ready" src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white" />
+  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-green" />
 </p>
+
+> GitHub repo slug is still `SEO-Optimisation`. Product name is **SignalScan**. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 SignalScan crawls your sites and turns technical signals into an evidence-backed action plan. It includes a polished landing page, a responsive audit workspace, and a self-contained static report—without sending your site data to a hosted SaaS.
 
@@ -107,4 +110,4 @@ cd web/frontend && npm run build
 
 ## License
 
-No license is currently declared. Add one before distributing or accepting external contributions.
+MIT. See [LICENSE](LICENSE).
